@@ -37,7 +37,6 @@ export class EstudiantesComponent {
   filterNombre = '';
   filterCarrera = '';
   filterEstado = '';
-  showFilters = false;
   appliedNombre = signal('');
   appliedCarrera = signal('');
   appliedEstado = signal('');
@@ -103,15 +102,6 @@ export class EstudiantesComponent {
   }
 
   // --- Filters ---
-  toggleFilters(): void {
-    this.showFilters = !this.showFilters;
-    if (!this.showFilters) {
-      // Al cerrar sin aplicar, restaurar valores aplicados
-      this.filterNombre = this.appliedNombre();
-      this.filterCarrera = this.appliedCarrera();
-      this.filterEstado = this.appliedEstado();
-    }
-  }
 
   applyFilters(): void {
     this.appliedNombre.set(this.filterNombre);

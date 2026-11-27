@@ -19,72 +19,54 @@
   <!-- Table Card -->
   <div class="bg-surface-container-lowest rounded-xl shadow-sm border border-outline/10 overflow-hidden">
     <!-- Toolbar -->
-    <div class="p-md border-b border-outline/10 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-md">
-      <h3 class="font-headline-sm text-headline-sm text-on-surface">Listado de Alumnos</h3>
-      <div class="flex items-center gap-sm w-full sm:w-auto">
-        <button
-          class="flex-1 sm:flex-none flex items-center justify-center gap-2 border border-outline/20 px-sm py-1.5 rounded-lg text-label-md font-label-md hover:bg-surface-container transition-colors"
-          (click)="toggleFilters()"
-        >
-          <span class="material-symbols-outlined text-[18px]">filter_list</span>
-          Filtrar
-        </button>
-      </div>
-    </div>
-
-    <!-- Filter Panel -->
-    @if (showFilters) {
-      <div class="p-md bg-surface-container-low border-b border-outline/10">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-md">
-          <div>
-            <label class="font-label-sm text-label-sm text-on-surface-variant block mb-1">Buscar por nombre</label>
-            <input
-              type="text"
-              [(ngModel)]="filterNombre"
-              placeholder="Escribe un nombre..."
-              class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg py-2 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all"
-            />
-          </div>
-          <div>
-            <label class="font-label-sm text-label-sm text-on-surface-variant block mb-1">Carrera</label>
-            <select
-              [(ngModel)]="filterCarrera"
-              class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg py-2 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all"
-            >
-              <option value="">Todas</option>
-              @for (c of carreras(); track c) {
-                <option [value]="c">{{ c }}</option>
-              }
-            </select>
-          </div>
-          <div>
-            <label class="font-label-sm text-label-sm text-on-surface-variant block mb-1">Estado</label>
-            <select
-              [(ngModel)]="filterEstado"
-              class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg py-2 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all"
-            >
-              <option value="">Todos</option>
-              <option value="Activo">Activo</option>
-              <option value="Pendiente">Pendiente</option>
-            </select>
-          </div>
-          <div class="flex items-end gap-2">
-            <button
-              class="flex-1 bg-primary text-on-primary px-md py-2 rounded-lg font-label-md text-label-md hover:bg-primary/90 transition-colors"
-              (click)="applyFilters()"
-            >
-              Aplicar
-            </button>
-            <button
-              class="flex-1 border border-outline/20 px-md py-2 rounded-lg font-label-md text-label-md hover:bg-surface-container transition-colors"
-              (click)="clearFilters()"
-            >
-              Limpiar
-            </button>
-          </div>
+    <div class="p-md border-b border-outline/10">
+      <h3 class="font-headline-sm text-headline-sm text-on-surface mb-md">Listado de Alumnos</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-md">
+        <div>
+          <label class="font-label-sm text-label-sm text-on-surface-variant block mb-1">Buscar por nombre</label>
+          <input
+            type="text"
+            [(ngModel)]="filterNombre"
+            (ngModelChange)="applyFilters()"
+            placeholder="Escribe un nombre..."
+            class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg py-2 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all"
+          />
+        </div>
+        <div>
+          <label class="font-label-sm text-label-sm text-on-surface-variant block mb-1">Carrera</label>
+          <select
+            [(ngModel)]="filterCarrera"
+            (ngModelChange)="applyFilters()"
+            class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg py-2 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all"
+          >
+            <option value="">Todas</option>
+            @for (c of carreras(); track c) {
+              <option [value]="c">{{ c }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label class="font-label-sm text-label-sm text-on-surface-variant block mb-1">Estado</label>
+          <select
+            [(ngModel)]="filterEstado"
+            (ngModelChange)="applyFilters()"
+            class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg py-2 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all"
+          >
+            <option value="">Todos</option>
+            <option value="Activo">Activo</option>
+            <option value="Pendiente">Pendiente</option>
+          </select>
+        </div>
+        <div class="flex items-end">
+          <button
+            class="w-full border border-outline/20 px-md py-2 rounded-lg font-label-md text-label-md hover:bg-surface-container transition-colors"
+            (click)="clearFilters()"
+          >
+            Limpiar
+          </button>
         </div>
       </div>
-    }
+    </div>
 
     @if (loading()) {
       <!-- Skeleton Loading -->
