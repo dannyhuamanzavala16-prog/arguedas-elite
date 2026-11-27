@@ -4,6 +4,7 @@ import { Auth, createUserWithEmailAndPassword } from '@angular/fire/auth';
 import { collection, doc, getDocs, query, setDoc, updateDoc, where } from '@angular/fire/firestore';
 import { Estudiante } from '../../shared/models/estudiante.model';
 import { FirestoreCollectionService } from '../../shared/services/firestore.service';
+import { CARRERAS } from '../../shared/services/mock-data.service';
 
 @Injectable({ providedIn: 'root' })
 export class EstudiantesService extends FirestoreCollectionService<Estudiante> {
@@ -115,6 +116,6 @@ export class EstudiantesService extends FirestoreCollectionService<Estudiante> {
   }
 
   getCarreras(): string[] {
-    return [...new Set(this.estudiantes().map((e) => e.carrera))];
+    return CARRERAS;
   }
 }

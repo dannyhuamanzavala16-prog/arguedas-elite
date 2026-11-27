@@ -1,8 +1,5 @@
-import { Component, computed, inject, signal, OnDestroy } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { combineLatest, Subscription } from 'rxjs';
-import { take } from 'rxjs/operators';
-import { Firestore, collection, collectionData, query } from '@angular/fire/firestore';
 import { EstudiantesService } from '../services/estudiantes.service';
 import { Estudiante } from '../../shared/models/estudiante.model';
 import { ModalComponent } from '../../shared/components/modal/modal.component';
@@ -10,6 +7,7 @@ import { PaginationComponent } from '../../shared/components/pagination/paginati
 import { ConfirmService } from '../../shared/components/confirm/confirm.service';
 import { ToastService } from '../../shared/components/toast/toast.service';
 import { FotoService } from '../../shared/services/foto.service';
+import { ASISTENCIA_GRUPOS } from '../../shared/services/mock-data.service';
 
 const AVATAR_COLORS = [
   'bg-primary-fixed',
@@ -27,45 +25,13 @@ const ROWS_PER_PAGE = 7;
   imports: [FormsModule, ModalComponent, PaginationComponent],
   templateUrl: './estudiantes.component.html',
 })
-export class EstudiantesComponent implements OnDestroy {
+export class EstudiantesComponent {
   private readonly service = inject(EstudiantesService);
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
   private readonly fotoService = inject(FotoService);
-  private readonly firestore = inject(Firestore);
 
-  protected readonly loading = signal(true);
-  private readonly initSub: Subscription;
-
-  constructor() {
-    this.initSub = combineLatest([
-      this.service.getAll(),
-    ]).pipe(take(1)).subscribe({
-      next: () => this.loading.set(false),
-      error: () => this.loading.set(false),
-    });
-
-    // Escuchar asistencias para calcular % de inasistencias por estudiante
-    collectionData(query(collection(this.firestore, 'asistencias'))).subscribe((data: any[]) => {
-      const conteo: Record<string, { total: number; ausentes: number }> = {};
-      for (const sesion of data) {
-        for (const est of sesion.estudiantes ?? []) {
-          if (!conteo[est.id]) conteo[est.id] = { total: 0, ausentes: 0 };
-          conteo[est.id].total++;
-          if (!est.presente) conteo[est.id].ausentes++;
-        }
-      }
-      const result: Record<string, number> = {};
-      for (const [id, c] of Object.entries(conteo)) {
-        result[id] = c.total > 0 ? Math.round((c.ausentes / c.total) * 100) : 0;
-      }
-      this.inasistencias.set(result);
-    });
-  }
-
-  ngOnDestroy(): void {
-    this.initSub.unsubscribe();
-  }
+  protected readonly loading = signal(false);
 
   // Search & filters
   filterNombre = '';
@@ -93,13 +59,11 @@ export class EstudiantesComponent implements OnDestroy {
   formFotoPreview = signal<string | null>(null);
   formFotoUrl = '';
 
-  // Inasistencias
-  private readonly inasistencias = signal<Record<string, number>>({});
-
   // Pagination
   currentPage = signal(1);
 
   readonly carreras = computed(() => this.service.getCarreras());
+  readonly grupos = [...ASISTENCIA_GRUPOS];
 
   readonly filtered = computed(() => {
     let list = this.service.estudiantes();
@@ -119,10 +83,6 @@ export class EstudiantesComponent implements OnDestroy {
   });
 
   readonly totalItems = computed(() => this.filtered().length);
-
-  getInasistencia(codigo: string): number {
-    return this.inasistencias()[codigo] ?? 0;
-  }
 
   getAvatarColor(index: number): string {
     return AVATAR_COLORS[index % AVATAR_COLORS.length];
@@ -244,7 +204,37 @@ export class EstudiantesComponent implements OnDestroy {
   }
 
   async onSubmit(): Promise<void> {
-    if (!this.formNombre || !this.formSalon || !this.formCarrera) return;
+    const nombre = this.formNombre.trim();
+    if (!nombre) {
+      this.toast.show('El nombre es obligatorio.', 'error');
+      return;
+    }
+    if (!this.formSalon) {
+      this.toast.show('Selecciona un grupo.', 'error');
+      return;
+    }
+    if (!this.formCarrera) {
+      this.toast.show('Selecciona una carrera.', 'error');
+      return;
+    }
+    if (!this.grupos.includes(this.formSalon)) {
+      this.toast.show('El grupo seleccionado no es válido.', 'error');
+      return;
+    }
+    if (!this.carreras().includes(this.formCarrera)) {
+      this.toast.show('La carrera seleccionada no es válida.', 'error');
+      return;
+    }
+    const telEst = (this.formTelefono || '').trim();
+    const telApo = (this.formTelefonoApoderado || '').trim();
+    if (telEst && telEst.length !== 9) {
+      this.toast.show('El teléfono del estudiante debe tener 9 dígitos.', 'error');
+      return;
+    }
+    if (telApo && telApo.length !== 9) {
+      this.toast.show('El teléfono del apoderado debe tener 9 dígitos.', 'error');
+      return;
+    }
 
     const confirmText = this.editandoCodigo ? 'Guardar cambios' : 'Registrar estudiante';
 
@@ -254,7 +244,7 @@ export class EstudiantesComponent implements OnDestroy {
           title: confirmText,
           desc: this.editandoCodigo
             ? 'Se actualizarán los datos de este estudiante.'
-            : `Se registrará a "${this.formNombre}" en la carrera de ${this.formCarrera}.`,
+            : `Se registrará a "${nombre}" en la carrera de ${this.formCarrera}.`,
           icon: 'save',
           iconBg: 'bg-primary-container/20',
           iconColor: 'text-primary',
@@ -279,9 +269,9 @@ export class EstudiantesComponent implements OnDestroy {
 
       if (this.editandoCodigo) {
         await this.service.actualizar(this.editandoCodigo, {
-          nombre: this.formNombre,
-          telefono: this.formTelefono,
-          telefonoApoderado: this.formTelefonoApoderado,
+          nombre,
+          telefono: telEst,
+          telefonoApoderado: telApo,
           salon: this.formSalon,
           carrera: this.formCarrera,
           estado: this.formEstado,
@@ -291,9 +281,9 @@ export class EstudiantesComponent implements OnDestroy {
         this.closeModal();
       } else {
         const codigo = await this.service.crear({
-          nombre: this.formNombre,
-          telefono: this.formTelefono,
-          telefonoApoderado: this.formTelefonoApoderado,
+          nombre,
+          telefono: telEst,
+          telefonoApoderado: telApo,
           salon: this.formSalon,
           carrera: this.formCarrera,
           estado: this.formEstado,

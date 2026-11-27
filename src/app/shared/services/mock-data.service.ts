@@ -88,6 +88,16 @@ export const ESTUDIANTES_MOCK: Estudiante[] = [
   { codigo: '#EA-2024-248', nombre: 'Daniela Mendoza', email: 'daniela.m@elite.edu', salon: 'Aula 303 - A', carrera: 'Medicina Humana', estado: 'Activo' },
 ];
 
+export const CARRERAS: string[] = [
+  'Ingeniería de Sistemas',
+  'Medicina Humana',
+  'Arquitectura',
+  'Derecho',
+  'Psicología',
+  'Ingeniería Civil',
+  'Administración',
+];
+
 // ─── ADMIN: DOCENTES ───
 
 export const DOCENTES_MOCK: Docente[] = [

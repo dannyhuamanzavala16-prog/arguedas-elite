@@ -135,11 +135,10 @@
             <tr class="bg-surface-container-low">
               <th class="px-md py-sm font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Código</th>
               <th class="px-md py-sm font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Estudiante</th>
-              <th class="px-md py-sm font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Salón</th>
+              <th class="px-md py-sm font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Grupo</th>
               <th class="px-md py-sm font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Carrera</th>
               <th class="px-md py-sm font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Teléfono</th>
               <th class="px-md py-sm font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Tel. Apoderado</th>
-              <th class="px-md py-sm font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">% Inasist.</th>
               <th class="px-md py-sm font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Estado</th>
               <th class="px-md py-sm font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider text-right">Acciones</th>
             </tr>
@@ -168,14 +167,6 @@
                 <td class="px-md py-md font-body-md text-body-md">{{ est.carrera }}</td>
                 <td class="px-md py-md font-body-md text-body-md">{{ est.telefono || '—' }}</td>
                 <td class="px-md py-md font-body-md text-body-md">{{ est.telefonoApoderado || '—' }}</td>
-                <td class="px-md py-md">
-                  <span class="font-label-md text-label-md"
-                        [class.text-green-700]="getInasistencia(est.codigo) <= 20"
-                        [class.text-yellow-600]="getInasistencia(est.codigo) > 20 && getInasistencia(est.codigo) <= 40"
-                        [class.text-red-600]="getInasistencia(est.codigo) > 40">
-                    {{ getInasistencia(est.codigo) }}%
-                  </span>
-                </td>
                 <td class="px-md py-md">
                   <span
                     class="px-sm py-1 rounded-full font-label-sm text-label-sm"
@@ -208,7 +199,7 @@
               </tr>
             } @empty {
               <tr>
-                <td colspan="9" class="text-center py-xl text-on-surface-variant font-body-md text-body-md">
+                <td colspan="8" class="text-center py-xl text-on-surface-variant font-body-md text-body-md">
                   No hay estudiantes registrados
                 </td>
               </tr>
@@ -257,15 +248,6 @@
                 <p class="font-label-md text-label-md text-primary font-bold">{{ est.codigo }}</p>
               </div>
               <div>
-                <p class="font-label-sm text-label-sm text-on-surface-variant">% Inasist.</p>
-                <p class="font-label-md text-label-md"
-                   [class.text-green-700]="getInasistencia(est.codigo) <= 20"
-                   [class.text-yellow-600]="getInasistencia(est.codigo) > 20 && getInasistencia(est.codigo) <= 40"
-                   [class.text-red-600]="getInasistencia(est.codigo) > 40">
-                  {{ getInasistencia(est.codigo) }}%
-                </p>
-              </div>
-              <div>
                 <p class="font-label-sm text-label-sm text-on-surface-variant">Teléfono</p>
                 <p class="font-body-sm text-body-sm text-on-surface">{{ est.telefono || '—' }}</p>
               </div>
@@ -274,7 +256,7 @@
                 <p class="font-body-sm text-body-sm text-on-surface">{{ est.telefonoApoderado || '—' }}</p>
               </div>
               <div>
-                <p class="font-label-sm text-label-sm text-on-surface-variant">Salón</p>
+                <p class="font-label-sm text-label-sm text-on-surface-variant">Grupo</p>
                 <p class="font-body-sm text-body-sm text-on-surface">{{ est.salon }}</p>
               </div>
               <div>
@@ -406,15 +388,18 @@
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
         <div class="space-y-1">
-          <label class="font-label-sm text-label-sm text-on-surface-variant block">Salón</label>
-          <input
-            type="text"
+          <label class="font-label-sm text-label-sm text-on-surface-variant block">Grupo</label>
+          <select
             [(ngModel)]="formSalon"
             name="salon"
             required
-            placeholder="Ej: Aula 301 - A"
             class="w-full bg-surface-container-low border border-outline-variant rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all"
-          />
+          >
+            <option value="">Seleccionar...</option>
+            @for (g of grupos; track g) {
+              <option [value]="g">{{ g }}</option>
+            }
+          </select>
         </div>
         <div class="space-y-1">
           <label class="font-label-sm text-label-sm text-on-surface-variant block">Carrera</label>
