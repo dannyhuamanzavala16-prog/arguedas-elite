@@ -1,7 +1,11 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AsistenciaService } from '../services/asistencia.service';
 import { ToastService } from '../../shared/components/toast/toast.service';
+import { HorariosService } from '../../admin/services/horarios.service';
+import { AuthService } from '../../auth/services/auth.service';
+
+const DIAS_SEMANA = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'] as const;
 
 @Component({
   selector: 'app-asistencia',
@@ -16,7 +20,7 @@ import { ToastService } from '../../shared/components/toast/toast.service';
             Registro de Asistencia
           </h1>
           <p class="font-body-sm text-body-sm text-on-surface-variant mt-1 capitalize">
-            {{ tituloFecha() }} · {{ service.curso() }} · Grupo {{ service.grupo() }}
+            {{ tituloFecha() }}@if (horarioSeleccionado(); as h) { · {{ h.curso }} · Grupo {{ h.grupo }} }
           </p>
         </div>
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-sm w-full md:w-auto">
@@ -55,7 +59,7 @@ import { ToastService } from '../../shared/components/toast/toast.service';
           <button
             class="w-full md:w-auto px-md py-sm bg-primary text-on-primary font-label-md text-label-md rounded-lg hover:bg-primary/90 transition-all shadow-md flex items-center justify-center gap-xs disabled:opacity-60 disabled:cursor-not-allowed active:scale-95"
             (click)="guardar()"
-            [disabled]="isSaving() || service.syncStatus() === 'sin cambios'"
+            [disabled]="isSaving() || service.syncStatus() === 'sin cambios' || !horarioSeleccionadoId()"
           >
             @if (!isSaving()) {
               <span class="material-symbols-outlined text-[18px]">save</span>
@@ -70,7 +74,7 @@ import { ToastService } from '../../shared/components/toast/toast.service';
       <!-- Config -->
       <div class="bg-surface-container-lowest rounded-xl shadow-md border border-outline-variant/10 p-md mb-md space-y-md">
         <h2 class="font-label-md text-label-md text-primary uppercase tracking-wider font-bold">Configuración de Clase</h2>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-md">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
           <div>
             <label class="block font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-xs">Fecha</label>
             <input
@@ -79,39 +83,36 @@ import { ToastService } from '../../shared/components/toast/toast.service';
               (ngModelChange)="onFechaChange($event)"
               class="w-full px-md py-sm rounded-lg border border-outline text-body-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none bg-surface-bright"
             />
+            <p class="text-body-sm text-on-surface-variant mt-1">{{ diaSemanaFecha() }}</p>
           </div>
           <div>
-            <label class="block font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-xs">Curso</label>
-            <div class="relative">
-              <select
-                [ngModel]="service.curso()"
-                (ngModelChange)="onCursoChange($event)"
-                class="w-full px-md py-sm rounded-lg border border-outline text-body-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none appearance-none bg-surface-bright"
-              >
-                @for (c of service.cursos; track c) {
-                  <option [value]="c">{{ c }}</option>
-                }
-              </select>
-              <span class="material-symbols-outlined absolute right-sm top-1/2 -translate-y-1/2 pointer-events-none text-on-surface-variant">expand_more</span>
-            </div>
-          </div>
-          <div>
-            <label class="block font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-xs">Grupo</label>
-            <div class="relative">
-              <select
-                [ngModel]="service.grupo()"
-                (ngModelChange)="onGrupoChange($event)"
-                class="w-full px-md py-sm rounded-lg border border-outline text-body-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none appearance-none bg-surface-bright"
-              >
-                @for (g of service.grupos; track g) {
-                  <option [value]="g">{{ g }}</option>
-                }
-              </select>
-              <span class="material-symbols-outlined absolute right-sm top-1/2 -translate-y-1/2 pointer-events-none text-on-surface-variant">expand_more</span>
-            </div>
+            <label class="block font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-xs">Horario del día</label>
+            @if (horariosDelDia().length === 0) {
+              <p class="text-body-sm text-on-surface-variant bg-surface-container rounded-lg px-md py-sm">No tienes horarios asignados para {{ diaSemanaFecha() }}.</p>
+            } @else {
+              <div class="relative">
+                <select
+                  [ngModel]="horarioSeleccionadoId()"
+                  (ngModelChange)="onHorarioChange($event)"
+                  class="w-full px-md py-sm rounded-lg border border-outline text-body-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none appearance-none bg-surface-bright"
+                >
+                  <option value="">Seleccionar...</option>
+                  @for (h of horariosDelDia(); track h.id) {
+                    <option [value]="h.id">{{ h.curso }} — {{ h.grupo }} ({{ h.horaInicio }}-{{ h.horaFin }})</option>
+                  }
+                </select>
+                <span class="material-symbols-outlined absolute right-sm top-1/2 -translate-y-1/2 pointer-events-none text-on-surface-variant">expand_more</span>
+              </div>
+            }
           </div>
         </div>
-        @if (!service.registrada() && !service.loading()) {
+        @if (horarioSeleccionado(); as h) {
+          <p class="font-body-sm text-body-sm text-on-surface-variant">Curso: <strong>{{ h.curso }}</strong> · Grupo: <strong>{{ h.grupo }}</strong> ({{ h.horaInicio }} - {{ h.horaFin }})</p>
+          @if (fueraDeHorario()) {
+            <p class="font-body-sm text-body-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-md py-sm">Estás fuera del horario asignado ({{ h.horaInicio }} - {{ h.horaFin }}). Puedes registrar, pero se recomienda hacerlo en el horario.</p>
+          }
+        }
+        @if (horarioSeleccionado() && !service.registrada() && !service.loading()) {
           <p class="font-body-sm text-body-sm text-on-surface-variant bg-surface-container rounded-lg px-md py-sm">
             Esta fecha aún no tiene asistencia registrada. Marca a cada estudiante y guarda.
           </p>
@@ -270,9 +271,49 @@ import { ToastService } from '../../shared/components/toast/toast.service';
 export class AsistenciaComponent {
   protected readonly service = inject(AsistenciaService);
   private readonly toast = inject(ToastService);
+  private readonly horariosService = inject(HorariosService);
+  private readonly auth = inject(AuthService);
 
   readonly searchQuery = signal('');
   readonly isSaving = signal(false);
+
+  readonly docenteCodigo = computed(() => this.auth.getUsuario()?.username ?? '');
+
+  readonly diaSemanaFecha = computed(() => {
+    const f = this.service.fecha();
+    const d = new Date(f + 'T12:00:00');
+    return DIAS_SEMANA[d.getDay()];
+  });
+
+  readonly horariosDocente = computed(() => {
+    const cod = this.docenteCodigo();
+    if (!cod) return [];
+    return this.horariosService.horarios().filter((h) => h.docenteCodigo === cod);
+  });
+
+  readonly horariosDelDia = computed(() => {
+    const dia = this.diaSemanaFecha();
+    return this.horariosDocente().filter((h) => h.diaSemana === dia);
+  });
+
+  readonly horarioSeleccionadoId = signal<string>('');
+
+  readonly horarioSeleccionado = computed(() => {
+    const id = this.horarioSeleccionadoId();
+    return this.horariosDelDia().find((h) => h.id === id) ?? null;
+  });
+
+  readonly fueraDeHorario = computed(() => {
+    const h = this.horarioSeleccionado();
+    if (!h) return false;
+    const now = new Date();
+    const [hiH, hiM] = h.horaInicio.split(':').map(Number);
+    const [hfH, hfM] = h.horaFin.split(':').map(Number);
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    const startMin = hiH * 60 + hiM;
+    const endMin = hfH * 60 + hfM;
+    return nowMin < startMin || nowMin > endMin;
+  });
 
   readonly tituloFecha = computed(() => {
     const f = this.service.fecha();
@@ -305,12 +346,16 @@ export class AsistenciaComponent {
 
   onFechaChange(value: string): void {
     void this.service.actualizarFecha(value);
+    this.horarioSeleccionadoId.set('');
   }
-  onCursoChange(value: string): void {
-    void this.service.actualizarCurso(value);
-  }
-  onGrupoChange(value: string): void {
-    void this.service.actualizarGrupo(value);
+
+  async onHorarioChange(horarioId: string): Promise<void> {
+    this.horarioSeleccionadoId.set(horarioId);
+    const h = this.horariosDelDia().find((x) => x.id === horarioId);
+    if (h) {
+      await this.service.actualizarCurso(h.curso);
+      await this.service.actualizarGrupo(h.grupo);
+    }
   }
 
   async guardar(): Promise<void> {

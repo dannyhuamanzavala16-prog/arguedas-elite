@@ -30,6 +30,11 @@ export const adminRoutes: Routes = [
           import('./materiales/materiales.component').then((m) => m.MaterialesComponent),
       },
       {
+        path: 'horarios',
+        loadComponent: () =>
+          import('./horarios/horarios.component').then((m) => m.AdminHorariosComponent),
+      },
+      {
         path: 'asistencia',
         loadComponent: () =>
           import('./asistencia/asistencia.component').then((m) => m.AdminAsistenciaComponent),
