@@ -56,38 +56,65 @@ export class EstudiantesService extends FirestoreCollectionService<Estudiante> {
    * @returns El código generado (ej: #AEI0001)
    */
   async crear(est: Omit<Estudiante, 'codigo' | 'createdAt' | 'email'>, ciclo: 'I' | 'II'): Promise<string> {
-    const { docId, codigo } = this.previewNextCodigo(ciclo);
-    const email = `${docId}@arguedas.edu.pe`;
+    const prefix = ciclo === 'I' ? 'AEI' : 'AEII';
+    const list = this.estudiantes();
+    const delCiclo = list.filter((e) => e.codigo.startsWith(`#${prefix}`));
+    let nextNum = 1;
+    if (delCiclo.length > 0) {
+      const numbers = delCiclo
+        .map((e) => {
+          const match = e.codigo.match(/(\d+)$/);
+          return match ? parseInt(match[1], 10) : NaN;
+        })
+        .filter((num) => !isNaN(num));
+      if (numbers.length > 0) nextNum = Math.max(...numbers) + 1;
+    }
 
-    // 1. Crear cuenta en Firebase Auth
-    const userCred = await createUserWithEmailAndPassword(this.auth, email, docId);
+    const maxAttempts = 50;
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      const num = nextNum + attempt;
+      const padded = String(num).padStart(ciclo === 'I' ? 4 : 3, '0');
+      const docId = `${prefix}${padded}`;
+      const codigo = `#${docId}`;
+      const email = `${docId}@arguedas.edu.pe`;
+      try {
+        // 1. Crear cuenta en Firebase Auth
+        const userCred = await createUserWithEmailAndPassword(this.auth, email, docId);
 
-    // 2. Crear documento en usuarios/{uid}
-    await setDoc(doc(this.firestore, 'usuarios', userCred.user.uid), {
-      username: docId,
-      role: 'estudiante' as const,
-      nombre: est.nombre,
-      email,
-      foto: est.foto ?? '',
-      telefono: est.telefono ?? '',
-      telefonoApoderado: est.telefonoApoderado ?? '',
-    });
+        // 2. Crear documento en usuarios/{uid}
+        await setDoc(doc(this.firestore, 'usuarios', userCred.user.uid), {
+          username: docId,
+          role: 'estudiante' as const,
+          nombre: est.nombre,
+          email,
+          foto: est.foto ?? '',
+          telefono: est.telefono ?? '',
+          telefonoApoderado: est.telefonoApoderado ?? '',
+        });
 
-    // 3. Crear documento en estudiantes/{docId}
-    await setDoc(doc(this.firestore, 'estudiantes', docId), {
-      nombre: est.nombre,
-      email,
-      salon: est.salon,
-      carrera: est.carrera,
-      estado: est.estado,
-      foto: est.foto ?? '',
-      telefono: est.telefono ?? '',
-      telefonoApoderado: est.telefonoApoderado ?? '',
-      codigo,
-      createdAt: new Date().toISOString(),
-    });
+        // 3. Crear documento en estudiantes/{docId}
+        await setDoc(doc(this.firestore, 'estudiantes', docId), {
+          nombre: est.nombre,
+          email,
+          salon: est.salon,
+          carrera: est.carrera,
+          estado: est.estado,
+          foto: est.foto ?? '',
+          telefono: est.telefono ?? '',
+          telefonoApoderado: est.telefonoApoderado ?? '',
+          codigo,
+          createdAt: new Date().toISOString(),
+        });
 
-    return codigo;
+        return codigo;
+      } catch (err: any) {
+        if (err?.code === 'auth/email-already-in-use') {
+          continue; // probar siguiente número
+        }
+        throw err;
+      }
+    }
+    throw new Error('No se pudo generar un código disponible. Intenta de nuevo.');
   }
 
   async actualizar(codigo: string, cambios: Partial<Estudiante>): Promise<void> {

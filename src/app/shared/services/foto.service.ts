@@ -10,11 +10,9 @@ const MAX_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB
 @Injectable({ providedIn: 'root' })
 export class FotoService {
   private supabaseClient: SupabaseClient | null = null;
-  private get supabase(): SupabaseClient {
+  private get supabase(): SupabaseClient | null {
+    if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return null;
     if (!this.supabaseClient) {
-      if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-        throw new Error('Supabase no está configurado: completá environment.supabase.url y anonKey.');
-      }
       this.supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     }
     return this.supabaseClient;
@@ -39,15 +37,17 @@ export class FotoService {
    * Usa el bucket "materiales" con subcarpeta "fotos-perfil/".
    */
   async subir(file: File, folder: string, fileName: string): Promise<string> {
+    const sb = this.supabase;
+    if (!sb) throw new Error('SUPABASE_NOT_CONFIGURED');
     const path = `fotos-perfil/${folder}/${fileName}`;
 
-    const { error } = await this.supabase.storage
+    const { error } = await sb.storage
       .from(BUCKET)
       .upload(path, file, { cacheControl: '3600', upsert: true });
 
     if (error) throw new Error(error.message);
 
-    const { data: publicUrlData } = this.supabase.storage
+    const { data: publicUrlData } = sb.storage
       .from(BUCKET)
       .getPublicUrl(path);
 
@@ -58,10 +58,12 @@ export class FotoService {
    * Elimina una foto de perfil por su URL.
    */
   async eliminar(url: string): Promise<void> {
+    const sb = this.supabase;
+    if (!sb) return;
     const prefix = `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/`;
     if (!url.startsWith(prefix)) return;
     const path = url.slice(prefix.length);
 
-    await this.supabase.storage.from(BUCKET).remove([path]);
+    await sb.storage.from(BUCKET).remove([path]);
   }
 }

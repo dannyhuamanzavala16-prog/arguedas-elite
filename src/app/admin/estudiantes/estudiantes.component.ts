@@ -58,6 +58,7 @@ export class EstudiantesComponent {
   formFoto = signal<File | null>(null);
   formFotoPreview = signal<string | null>(null);
   formFotoUrl = '';
+  readonly saving = signal(false);
 
   // Pagination
   currentPage = signal(1);
@@ -255,15 +256,25 @@ export class EstudiantesComponent {
     });
     if (!confirmed) return;
 
+    this.saving.set(true);
     try {
       // Subir foto si hay una nueva
       let fotoUrl = this.formFotoUrl;
       const fotoFile = this.formFoto();
       if (fotoFile) {
-        const docId = this.editandoCodigo?.replace('#', '') ?? this.formUsernamePreview!;
-        fotoUrl = await this.fotoService.subir(fotoFile, 'estudiantes', `${docId}.${fotoFile.name.split('.').pop()}`);
-        if (this.formFotoUrl) {
-          await this.fotoService.eliminar(this.formFotoUrl).catch(() => {});
+        try {
+          const docId = this.editandoCodigo?.replace('#', '') ?? this.formUsernamePreview!;
+          fotoUrl = await this.fotoService.subir(fotoFile, 'estudiantes', `${docId}.${fotoFile.name.split('.').pop()}`);
+          if (this.formFotoUrl) {
+            await this.fotoService.eliminar(this.formFotoUrl).catch(() => {});
+          }
+        } catch (e: any) {
+          if (typeof e?.message === 'string' && e.message === 'SUPABASE_NOT_CONFIGURED') {
+            this.toast.show('Foto no guardada: Supabase no está configurado.', 'error');
+            fotoUrl = this.editandoCodigo ? this.formFotoUrl : '';
+          } else {
+            throw e;
+          }
         }
       }
 
@@ -296,9 +307,14 @@ export class EstudiantesComponent {
         );
         this.closeModal();
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error al guardar:', err);
-      this.toast.show('Error al guardar. Intente de nuevo.', 'error');
+      const msg = typeof err?.message === 'string' && err.message.includes('Supabase no está configurado')
+        ? 'No se puede subir la foto: Supabase no está configurado.'
+        : 'Error al guardar. Intente de nuevo.';
+      this.toast.show(msg, 'error');
+    } finally {
+      this.saving.set(false);
     }
   }
 
@@ -318,6 +334,9 @@ export class EstudiantesComponent {
       .subscribe(async (ok) => {
         if (!ok) return;
         try {
+          if (est?.foto) {
+            await this.fotoService.eliminar(est.foto).catch(() => {});
+          }
           await this.service.eliminar(codigo);
           this.toast.show('Estudiante eliminado correctamente', 'success');
         } catch (err) {

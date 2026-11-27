@@ -316,7 +316,7 @@
     <form class="p-md space-y-md" #form="ngForm" (ngSubmit)="onSubmit()">
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
         <div class="space-y-1">
-          <label class="font-label-sm text-label-sm text-on-surface-variant block">Nombre completo</label>
+          <label class="font-label-sm text-label-sm text-on-surface-variant block">Nombre completo <span class="text-error">*</span></label>
           <input
             type="text"
             [(ngModel)]="formNombre"
@@ -325,6 +325,7 @@
             placeholder="Ej: María García"
             class="w-full bg-surface-container-low border border-outline-variant rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all"
           />
+          <p class="font-label-sm text-label-sm text-on-surface-variant">Obligatorio</p>
         </div>
         <div class="space-y-1">
           <label class="font-label-sm text-label-sm text-on-surface-variant block">Ciclo</label>
@@ -388,7 +389,7 @@
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
         <div class="space-y-1">
-          <label class="font-label-sm text-label-sm text-on-surface-variant block">Grupo</label>
+          <label class="font-label-sm text-label-sm text-on-surface-variant block">Grupo <span class="text-error">*</span></label>
           <select
             [(ngModel)]="formSalon"
             name="salon"
@@ -400,9 +401,10 @@
               <option [value]="g">{{ g }}</option>
             }
           </select>
+          <p class="font-label-sm text-label-sm text-on-surface-variant">Obligatorio</p>
         </div>
         <div class="space-y-1">
-          <label class="font-label-sm text-label-sm text-on-surface-variant block">Carrera</label>
+          <label class="font-label-sm text-label-sm text-on-surface-variant block">Carrera <span class="text-error">*</span></label>
           <select
             [(ngModel)]="formCarrera"
             name="carrera"
@@ -414,6 +416,7 @@
               <option [value]="c">{{ c }}</option>
             }
           </select>
+          <p class="font-label-sm text-label-sm text-on-surface-variant">Obligatorio</p>
         </div>
         <div class="space-y-1">
           <label class="font-label-sm text-label-sm text-on-surface-variant block">Teléfono del estudiante</label>
@@ -446,7 +449,7 @@
           />
         </div>
         <div class="space-y-1">
-          <label class="font-label-sm text-label-sm text-on-surface-variant block">Estado</label>
+          <label class="font-label-sm text-label-sm text-on-surface-variant block">Estado <span class="text-error">*</span></label>
           <select
             [(ngModel)]="formEstado"
             name="estado"
@@ -456,6 +459,7 @@
             <option value="Activo">Activo</option>
             <option value="Pendiente">Pendiente</option>
           </select>
+          <p class="font-label-sm text-label-sm text-on-surface-variant">Obligatorio</p>
         </div>
       </div>
       <div class="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-sm border-t border-outline/10">
@@ -468,10 +472,16 @@
         </button>
         <button
           type="submit"
-          class="bg-primary text-on-primary px-md py-2.5 rounded-lg font-label-md text-label-md hover:bg-primary/90 transition-colors flex items-center justify-center gap-2"
+          [disabled]="saving() || !formNombre.trim() || !formSalon || !formCarrera"
+          class="bg-primary text-on-primary px-md py-2.5 rounded-lg font-label-md text-label-md hover:bg-primary/90 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          <span class="material-symbols-outlined" style="font-size: 18px;">save</span>
-          {{ editandoCodigo ? 'Guardar' : 'Registrar' }}
+          @if (saving()) {
+            <span class="material-symbols-outlined animate-spin" style="font-size: 18px;">progress_activity</span>
+            Guardando...
+          } @else {
+            <span class="material-symbols-outlined" style="font-size: 18px;">save</span>
+            {{ editandoCodigo ? 'Guardar' : 'Registrar' }}
+          }
         </button>
       </div>
     </form>
