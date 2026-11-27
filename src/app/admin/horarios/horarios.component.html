@@ -70,40 +70,67 @@
     <form class="p-md space-y-md" (ngSubmit)="onSubmit()">
       <div class="space-y-1">
         <label class="font-label-sm text-label-sm text-on-surface-variant block">Docente <span class="text-error">*</span></label>
+        <input
+          type="text"
+          [(ngModel)]="filtroDocente"
+          name="filtroDocente"
+          placeholder="Buscar docente por nombre o código..."
+          class="w-full bg-surface-container-low border border-outline-variant rounded-lg py-2 px-3 text-body-sm mb-2 focus:border-primary focus:bg-white outline-none"
+        />
         <select [(ngModel)]="formDocenteCodigo" name="docente" required class="w-full bg-surface-container-low border border-outline-variant rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white">
           <option value="">Seleccionar...</option>
-          @for (d of docentesOptions(); track d.codigo) {
+          @for (d of docentesFiltrados(); track d.codigo) {
             <option [value]="d.codigo">{{ d.nombre }} ({{ d.codigo }})</option>
           }
         </select>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-md">
         <div class="space-y-1">
           <label class="font-label-sm text-label-sm text-on-surface-variant block">Curso <span class="text-error">*</span></label>
           <input type="text" [(ngModel)]="formCurso" name="curso" required placeholder="Ej: Matemáticas" class="w-full bg-surface-container-low border border-outline-variant rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white" />
         </div>
         <div class="space-y-1">
           <label class="font-label-sm text-label-sm text-on-surface-variant block">Grupo <span class="text-error">*</span></label>
-          <input type="text" [(ngModel)]="formGrupo" name="grupo" required placeholder="Ej: Grupo A" class="w-full bg-surface-container-low border border-outline-variant rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white" />
+          <select [(ngModel)]="formGrupo" name="grupo" required class="w-full bg-surface-container-low border border-outline-variant rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white">
+            <option value="">Seleccionar...</option>
+            @for (g of grupos; track g) {
+              <option [value]="g">{{ g }}</option>
+            }
+          </select>
+        </div>
+        <div class="space-y-1">
+          <label class="font-label-sm text-label-sm text-on-surface-variant block">Aula</label>
+          <input type="text" [(ngModel)]="formAula" name="aula" placeholder="Ej: Aula 101" class="w-full bg-surface-container-low border border-outline-variant rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white" />
         </div>
       </div>
-      <div class="space-y-1">
-        <label class="font-label-sm text-label-sm text-on-surface-variant block">Día</label>
-        <select [(ngModel)]="formDiaSemana" name="dia" class="w-full bg-surface-container-low border border-outline-variant rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white">
+      <div class="space-y-2">
+        <label class="font-label-sm text-label-sm text-on-surface-variant block">Días y horarios (Lunes a Viernes)</label>
+        <div class="border border-outline-variant rounded-xl overflow-hidden bg-surface-container-lowest">
+          <div class="grid grid-cols-[2.5rem_1fr_1.6fr] gap-3 px-4 py-2.5 bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wide">
+            <span></span>
+            <span>Día</span>
+            <span>Horario</span>
+          </div>
           @for (dia of dias; track dia) {
-            <option [value]="dia">{{ dia }}</option>
+            <div class="grid grid-cols-[2.5rem_1fr_1.6fr] gap-3 px-4 py-3 border-t border-outline-variant/40 items-center"
+                 [class.bg-primary/5]="formDiasConfig[dia].checked">
+              <input type="checkbox" class="accent-primary w-4 h-4 cursor-pointer" [checked]="formDiasConfig[dia].checked" (change)="toggleDia(dia)" />
+              <span class="font-body-md text-body-md" [class.text-on-surface]="formDiasConfig[dia].checked" [class.text-on-surface-variant]="!formDiasConfig[dia].checked">{{ dia }}</span>
+              <div class="flex gap-2 items-center">
+                <input type="time" [(ngModel)]="formDiasConfig[dia].inicio" [name]="'ini_'+dia"
+                  class="flex-1 min-w-0 bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-2 text-body-sm focus:border-primary focus:bg-white outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  [disabled]="!formDiasConfig[dia].checked" />
+                <span class="text-on-surface-variant text-sm">a</span>
+                <input type="time" [(ngModel)]="formDiasConfig[dia].fin" [name]="'fin_'+dia"
+                  class="flex-1 min-w-0 bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-2 text-body-sm focus:border-primary focus:bg-white outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  [disabled]="!formDiasConfig[dia].checked" />
+              </div>
+            </div>
           }
-        </select>
-      </div>
-      <div class="grid grid-cols-2 gap-md">
-        <div class="space-y-1">
-          <label class="font-label-sm text-label-sm text-on-surface-variant block">Hora inicio</label>
-          <input type="time" [(ngModel)]="formHoraInicio" name="horaInicio" class="w-full bg-surface-container-low border border-outline-variant rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white" />
         </div>
-        <div class="space-y-1">
-          <label class="font-label-sm text-label-sm text-on-surface-variant block">Hora fin</label>
-          <input type="time" [(ngModel)]="formHoraFin" name="horaFin" class="w-full bg-surface-container-low border border-outline-variant rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white" />
-        </div>
+        @if (editandoId) {
+          <p class="text-body-sm text-on-surface-variant italic">Al editar solo se actualiza el día seleccionado.</p>
+        }
       </div>
       <div class="flex justify-end gap-2 pt-sm border-t border-outline/10">
         <button type="button" class="border border-outline/20 px-md py-2.5 rounded-lg font-label-md text-label-md hover:bg-surface-container" (click)="closeModal()">Cancelar</button>

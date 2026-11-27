@@ -4,7 +4,8 @@ export interface Horario {
   docenteNombre: string;
   curso: string;
   grupo: string;
-  diaSemana: 'Lunes' | 'Martes' | 'Miércoles' | 'Jueves' | 'Viernes' | 'Sábado';
+  aula?: string;
+  diaSemana: 'Lunes' | 'Martes' | 'Miércoles' | 'Jueves' | 'Viernes';
   horaInicio: string; // "HH:mm"
   horaFin: string; // "HH:mm"
 }

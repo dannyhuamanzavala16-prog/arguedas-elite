@@ -136,7 +136,7 @@ export const ASISTENCIA_ESTUDIANTES: EstudianteAsistencia[] = [
 ];
 
 export const ASISTENCIA_CURSOS = ['Cálculo Diferencial e Integral', 'Álgebra Lineal', 'Física Mecánica', 'Química General'];
-export const ASISTENCIA_GRUPOS = ['Grupo A', 'Grupo B'];
+export const ASISTENCIA_GRUPOS = ['Grupo A', 'Grupo B', 'Grupo C'];
 
 // ─── DOCENTE: MATERIALES ───
 
