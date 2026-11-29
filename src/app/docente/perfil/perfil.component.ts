@@ -16,9 +16,12 @@ import { ToastService } from '../../shared/components/toast/toast.service';
 
 interface PerfilExtendido {
   telefono?: string;
-  especializacion?: string;
-  fechaNacimiento?: string;
   foto?: string;
+}
+
+interface DocenteInfo {
+  especialidad?: string;
+  cursos?: string[];
 }
 
 @Component({
@@ -94,16 +97,19 @@ interface PerfilExtendido {
                 }
               </div>
               <div class="border-b border-surface-container py-base">
-                <p class="font-label-sm text-label-sm text-on-surface-variant uppercase mb-xs">Especialización</p>
-                <p class="font-body-md text-body-md font-semibold">{{ perfilExt()?.especializacion || '—' }}</p>
+                <p class="font-label-sm text-label-sm text-on-surface-variant uppercase mb-xs">Especialidad</p>
+                <p class="font-body-md text-body-md font-semibold">{{ docenteInfo()?.especialidad || '—' }}</p>
               </div>
-              <div class="border-b border-surface-container py-base">
-                <p class="font-label-sm text-label-sm text-on-surface-variant uppercase mb-xs">Fecha de Nacimiento</p>
-                @if (editando()) {
-                  <input type="date" [(ngModel)]="editFechaNacimiento" name="editFechaNacimiento"
-                    class="w-full bg-surface-container-low border border-outline-variant rounded-lg py-2 px-3 font-body-md text-body-md focus:border-primary focus:bg-white outline-none" />
+              <div class="border-b border-surface-container py-base md:col-span-2">
+                <p class="font-label-sm text-label-sm text-on-surface-variant uppercase mb-xs">Cursos asignados</p>
+                @if (docenteInfo()?.cursos?.length) {
+                  <div class="flex flex-wrap gap-2">
+                    @for (curso of docenteInfo()!.cursos!; track curso) {
+                      <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-primary/10 text-primary font-label-sm text-label-sm">{{ curso }}</span>
+                    }
+                  </div>
                 } @else {
-                  <p class="font-body-md text-body-md font-semibold">{{ perfilExt()?.fechaNacimiento || '—' }}</p>
+                  <p class="font-body-md text-body-md font-semibold">—</p>
                 }
               </div>
               <div class="border-b border-surface-container py-base">
@@ -211,14 +217,12 @@ export class PerfilComponent {
     return nombre.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase() || 'D';
   });
 
-  // Datos extendidos del docente (teléfono, especialización, etc.) — leídos en tiempo real de Firestore
+  // Datos extendidos del perfil (usuarios/{uid})
   private readonly perfilDoc = toSignal(
     toObservable(this.authService.authState).pipe(
       map((state) => state.user?.uid ?? null),
       distinctUntilChanged(),
-      switchMap((uid) =>
-        uid ? docData(doc(this.firestore, `usuarios/${uid}`)) : of(null)
-      )
+      switchMap((uid) => (uid ? docData(doc(this.firestore, `usuarios/${uid}`)) : of(null)))
     ),
     { initialValue: null }
   );
@@ -228,21 +232,41 @@ export class PerfilComponent {
     if (!data) return null;
     return {
       telefono: data['telefono'] ?? '',
-      especializacion: data['especializacion'] ?? '',
-      fechaNacimiento: data['fechaNacimiento'] ?? '',
       foto: data['foto'] ?? '',
     };
   });
 
-  // Edición de datos personales (solo teléfono y fecha de nacimiento)
+  // Datos del docente (docentes/{docId}) — especialidad/cursos los gestiona el admin
+  private readonly docenteDoc = toSignal(
+    toObservable(this.authService.authState).pipe(
+      map((state) => {
+        const u = state.usuario as any;
+        return u?.username ?? null;
+      }),
+      distinctUntilChanged(),
+      switchMap((username) =>
+        username ? docData(doc(this.firestore, `docentes/${username}`)) : of(null)
+      )
+    ),
+    { initialValue: null }
+  );
+
+  readonly docenteInfo = computed<DocenteInfo | null>(() => {
+    const data = this.docenteDoc() as Record<string, any> | null | undefined;
+    if (!data) return null;
+    return {
+      especialidad: data['especialidad'] ?? '',
+      cursos: Array.isArray(data['cursos']) ? data['cursos'] : [],
+    };
+  });
+
+  // Edición de datos personales (solo teléfono; el resto lo gestiona el admin)
   readonly editando = signal(false);
   editTelefono = '';
-  editFechaNacimiento = '';
   editandoSaving = signal(false);
 
   startEditar(): void {
     this.editTelefono = this.perfilExt()?.telefono ?? '';
-    this.editFechaNacimiento = this.perfilExt()?.fechaNacimiento ?? '';
     this.editando.set(true);
   }
 
@@ -257,7 +281,6 @@ export class PerfilComponent {
     try {
       await updateDoc(doc(this.firestore, `usuarios/${uid}`), {
         telefono: this.editTelefono.trim(),
-        fechaNacimiento: this.editFechaNacimiento,
       });
       this.editando.set(false);
       this.toast.show('Datos actualizados', 'success');

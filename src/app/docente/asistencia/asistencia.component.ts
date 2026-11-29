@@ -1,5 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Firestore, doc, getDoc } from '@angular/fire/firestore';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { of, switchMap } from 'rxjs';
 import { AsistenciaService } from '../services/asistencia.service';
 import { ToastService } from '../../shared/components/toast/toast.service';
 import { HorariosService } from '../../admin/services/horarios.service';
@@ -18,6 +21,12 @@ function getTodayString(): string {
 function formatFechaLarga(fecha: string): string {
   const d = new Date(fecha + 'T12:00:00');
   return d.toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
+function getDocId(fecha: string, curso: string, grupo: string): string {
+  const clean = (str: string) =>
+    str.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-');
+  return `${fecha}_${clean(curso)}_${clean(grupo)}`;
 }
 
 @Component({
@@ -51,9 +60,9 @@ function formatFechaLarga(fecha: string): string {
                 @for (c of clasesSemana(); track c.fecha + c.horario.id) {
                   <div
                     class="bg-surface-container-lowest rounded-xl shadow-md border p-md flex flex-col gap-sm transition-all"
-                    [class.border-primary/30]="c.esHoy"
-                    [class.border-outline-variant/10]="!c.esHoy"
-                    [class.opacity-80]="!c.esHoy"
+                    [class.border-primary/30]="c.habilitada"
+                    [class.border-outline-variant/10]="!c.habilitada"
+                    [class.opacity-80]="!c.habilitada"
                   >
                     <div class="flex items-start justify-between gap-sm">
                       <div class="min-w-0">
@@ -65,9 +74,17 @@ function formatFechaLarga(fecha: string): string {
                           Grupo {{ c.horario.grupo }}@if (c.horario.aula) { · Aula {{ c.horario.aula }} }
                         </p>
                       </div>
-                      @if (c.esHoy) {
+                      @if (c.registrada) {
+                        <span class="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-green-100 text-green-800 font-label-sm text-label-sm">
+                          Registrada
+                        </span>
+                      } @else if (c.esHoy) {
                         <span class="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-green-100 text-green-800 font-label-sm text-label-sm">
                           Hoy
+                        </span>
+                      } @else if (c.esPasada) {
+                        <span class="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-amber-100 text-amber-800 font-label-sm text-label-sm">
+                          Pendiente
                         </span>
                       } @else {
                         <span class="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">
@@ -76,24 +93,48 @@ function formatFechaLarga(fecha: string): string {
                       }
                     </div>
 
-                    <button
-                      type="button"
-                      class="mt-sm w-full sm:w-auto self-start px-md py-sm font-label-md text-label-md rounded-lg transition-all shadow-sm flex items-center justify-center gap-xs"
-                      [class.bg-primary]="c.esHoy"
-                      [class.text-on-primary]="c.esHoy"
-                      [class.hover:bg-primary/90]="c.esHoy"
-                      [class.bg-surface-container]="!c.esHoy"
-                      [class.text-on-surface-variant]="!c.esHoy"
-                      [class.border]="!c.esHoy"
-                      [class.border-outline-variant/30]="!c.esHoy"
-                      [class.cursor-not-allowed]="!c.esHoy"
-                      [class.opacity-70]="!c.esHoy"
-                      [disabled]="!c.esHoy"
-                      (click)="iniciarSesion(c.horario.id!, c.fecha)"
-                    >
-                      <span class="material-symbols-outlined text-[18px]">how_to_reg</span>
-                      {{ c.esHoy ? 'Llamar asistencia' : 'Disponible el ' + c.diaCorto }}
-                    </button>
+                    <div class="mt-sm flex flex-wrap gap-2">
+                      @if (c.registrada) {
+                        <button
+                          type="button"
+                          class="px-md py-sm bg-surface-container-low text-primary border border-primary/30 font-label-md text-label-md rounded-lg hover:bg-primary/5 transition-all flex items-center justify-center gap-xs"
+                          (click)="verSesion(c.horario.id!, c.fecha)"
+                        >
+                          <span class="material-symbols-outlined text-[18px]">visibility</span>
+                          Ver
+                        </button>
+                      }
+                      @if (c.habilitada && !c.registrada) {
+                        <button
+                          type="button"
+                          class="px-md py-sm bg-primary text-on-primary font-label-md text-label-md rounded-lg hover:bg-primary/90 transition-all shadow-sm flex items-center justify-center gap-xs"
+                          (click)="iniciarSesion(c.horario.id!, c.fecha)"
+                        >
+                          <span class="material-symbols-outlined text-[18px]">how_to_reg</span>
+                          {{ c.esHoy ? 'Llamar asistencia' : 'Registrar asistencia' }}
+                        </button>
+                      }
+                      @if (c.registrada && c.esHoy && dentroDeHoraClase(c.horario)) {
+                        <button
+                          type="button"
+                          class="px-md py-sm bg-primary text-on-primary font-label-md text-label-md rounded-lg hover:bg-primary/90 transition-all shadow-sm flex items-center justify-center gap-xs"
+                          (click)="iniciarSesion(c.horario.id!, c.fecha)"
+                        >
+                          <span class="material-symbols-outlined text-[18px]">edit</span>
+                          Editar
+                        </button>
+                      }
+                      @if (!c.habilitada && !c.registrada) {
+                        <button
+                          type="button"
+                          disabled
+                          class="px-md py-sm bg-surface-container text-on-surface-variant font-label-md text-label-md rounded-lg border border-outline-variant/30 cursor-not-allowed opacity-70 flex items-center justify-center gap-xs"
+                        >
+                          <span class="material-symbols-outlined text-[18px]">how_to_reg</span>
+                          Disponible el {{ c.diaCorto }}
+                        </button>
+                      }
+                    </div>
                   </div>
                 }
               </div>
@@ -103,7 +144,7 @@ function formatFechaLarga(fecha: string): string {
       } @else {
         <!-- Registro de asistencia -->
         <!-- Header -->
-        <div class="flex flex-col md:flex-row md:items-end justify-between gap-md mb-lg">
+        <div class="flex flex-col md:flex-row md:items-start justify-between gap-md mb-lg">
           <div>
             <button
               type="button"
@@ -113,123 +154,47 @@ function formatFechaLarga(fecha: string): string {
               <span class="material-symbols-outlined text-[18px]">arrow_back</span>
               Volver
             </button>
-            <h1 class="font-headline-lg text-headline-md md:text-headline-lg text-primary tracking-tight font-bold">
-              Registro de Asistencia
-            </h1>
-            <p class="font-body-sm text-body-sm text-on-surface-variant mt-1 capitalize">
-              {{ tituloFecha() }}@if (horarioSeleccionado(); as h) { · {{ h.curso }} · Grupo {{ h.grupo }} }
-            </p>
+            @if (horarioSeleccionado(); as h) {
+              <h1 class="font-headline-lg text-headline-md md:text-headline-lg text-primary tracking-tight font-bold">
+                {{ h.curso }}
+              </h1>
+              <p class="font-body-sm text-body-sm text-on-surface-variant mt-1 capitalize">
+                {{ tituloFecha() }} · {{ h.horaInicio }} - {{ h.horaFin }}
+              </p>
+              <p class="font-body-sm text-body-sm text-on-surface-variant">
+                Grupo {{ h.grupo }}@if (h.aula) { · Aula {{ h.aula }} }
+              </p>
+            } @else {
+              <h1 class="font-headline-lg text-headline-md md:text-headline-lg text-primary tracking-tight font-bold">
+                Registro de Asistencia
+              </h1>
+            }
           </div>
-          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-sm w-full md:w-auto">
-            <span
-              class="flex items-center justify-center gap-1 font-label-sm text-label-sm px-2 sm:justify-start"
-              [class.text-tertiary]="service.syncStatus() === 'guardado'"
-              [class.text-amber-700]="service.syncStatus() === 'pendiente'"
-              [class.text-on-surface-variant]="service.syncStatus() === 'sin cambios' || service.syncStatus() === 'guardando'"
-              [class.text-error]="service.syncStatus() === 'error'"
-            >
-              <span class="material-symbols-outlined text-[16px]">
-                {{
-                  service.syncStatus() === 'guardado'
-                    ? 'cloud_done'
-                    : service.syncStatus() === 'pendiente'
-                      ? 'edit_note'
-                      : service.syncStatus() === 'guardando'
-                        ? 'cloud_sync'
-                        : service.syncStatus() === 'error'
-                          ? 'cloud_off'
-                          : 'cloud'
-                }}
+          <div class="w-full md:w-auto">
+            @if (soloLectura()) {
+              <span class="inline-flex items-center gap-1 px-md py-sm rounded-lg bg-surface-container text-on-surface-variant font-label-md text-label-md border border-outline-variant/30">
+                <span class="material-symbols-outlined text-[18px]">visibility</span>
+                Solo lectura
               </span>
-              {{
-                service.syncStatus() === 'guardado'
-                  ? 'Guardado'
-                  : service.syncStatus() === 'pendiente'
-                    ? 'Cambios sin guardar'
-                    : service.syncStatus() === 'guardando'
-                      ? 'Guardando…'
-                      : service.syncStatus() === 'error'
-                        ? 'Error al guardar'
-                        : 'Sin cambios'
-              }}
-            </span>
-            <button
-              class="w-full md:w-auto px-md py-sm bg-primary text-on-primary font-label-md text-label-md rounded-lg hover:bg-primary/90 transition-all shadow-md flex items-center justify-center gap-xs disabled:opacity-60 disabled:cursor-not-allowed active:scale-95"
-              (click)="guardar()"
-              [disabled]="isSaving() || service.syncStatus() === 'sin cambios' || !horarioSeleccionadoId()"
-            >
-              @if (!isSaving()) {
-                <span class="material-symbols-outlined text-[18px]">save</span>
-              } @else {
-                <span class="material-symbols-outlined text-[18px] animate-spin">sync</span>
-              }
-              {{ isSaving() ? 'Guardando...' : 'Guardar' }}
-            </button>
+            } @else {
+              <button
+                class="w-full md:w-auto px-md py-sm bg-primary text-on-primary font-label-md text-label-md rounded-lg hover:bg-primary/90 transition-all shadow-md flex items-center justify-center gap-xs disabled:opacity-60 disabled:cursor-not-allowed active:scale-95"
+                (click)="guardar()"
+                [disabled]="isSaving() || !horarioSeleccionadoId() || botonGuardarDeshabilitado()"
+              >
+                @if (!isSaving()) {
+                  <span class="material-symbols-outlined text-[18px]">{{ textoBotonGuardar() === 'Editar' ? 'edit' : 'save' }}</span>
+                } @else {
+                  <span class="material-symbols-outlined text-[18px] animate-spin">sync</span>
+                }
+                {{ isSaving() ? 'Guardando...' : textoBotonGuardar() }}
+              </button>
+            }
           </div>
-        </div>
-
-        <!-- Config -->
-        <div class="bg-surface-container-lowest rounded-xl shadow-md border border-outline-variant/10 p-md mb-md space-y-md">
-          <h2 class="font-label-md text-label-md text-primary uppercase tracking-wider font-bold">Configuración de Clase</h2>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
-            <div>
-              <label class="block font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-xs">Fecha</label>
-              <input
-                type="date"
-                [ngModel]="service.fecha()"
-                (ngModelChange)="onFechaChange($event)"
-                class="w-full px-md py-sm rounded-lg border border-outline text-body-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none bg-surface-bright"
-              />
-              <p class="text-body-sm text-on-surface-variant mt-1">{{ diaSemanaFecha() }}</p>
-            </div>
-            <div>
-              <label class="block font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-xs">Horario del día</label>
-              @if (horariosDelDia().length === 0) {
-                <p class="text-body-sm text-on-surface-variant bg-surface-container rounded-lg px-md py-sm">No tienes horarios asignados para {{ diaSemanaFecha() }}.</p>
-              } @else {
-                <div class="relative">
-                  <select
-                    [ngModel]="horarioSeleccionadoId()"
-                    (ngModelChange)="onHorarioChange($event)"
-                    class="w-full px-md py-sm rounded-lg border border-outline text-body-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none appearance-none bg-surface-bright"
-                  >
-                    <option value="">Seleccionar...</option>
-                    @for (h of horariosDelDia(); track h.id) {
-                      <option [value]="h.id">{{ h.curso }} — {{ h.grupo }} ({{ h.horaInicio }}-{{ h.horaFin }})</option>
-                    }
-                  </select>
-                  <span class="material-symbols-outlined absolute right-sm top-1/2 -translate-y-1/2 pointer-events-none text-on-surface-variant">expand_more</span>
-                </div>
-              }
-            </div>
-          </div>
-          @if (horarioSeleccionado(); as h) {
-            <p class="font-body-sm text-body-sm text-on-surface-variant">Curso: <strong>{{ h.curso }}</strong> · Grupo: <strong>{{ h.grupo }}</strong> ({{ h.horaInicio }} - {{ h.horaFin }})</p>
-          }
-          @if (horarioSeleccionado() && !service.registrada() && !service.loading()) {
-            <p class="font-body-sm text-body-sm text-on-surface-variant bg-surface-container rounded-lg px-md py-sm">
-              Esta fecha aún no tiene asistencia registrada. Marca a cada estudiante y guarda.
-            </p>
-          }
         </div>
 
         <!-- Table -->
         <div class="bg-surface-container-lowest rounded-xl shadow-md border border-outline-variant/10 overflow-hidden">
-          <div class="p-md border-b border-outline-variant/10 flex flex-col sm:flex-row gap-md justify-between bg-surface-bright">
-            <div class="relative w-full">
-              <span class="material-symbols-outlined absolute left-sm top-1/2 -translate-y-1/2 text-on-surface-variant">search</span>
-              <input
-                type="text"
-                [ngModel]="searchQuery()"
-                (ngModelChange)="searchQuery.set($event)"
-                class="w-full pl-xl pr-md py-sm rounded-lg border border-outline text-body-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
-                placeholder="Buscar estudiante por nombre o ID..."
-              />
-            </div>
-            <div class="font-label-sm text-label-sm text-on-surface-variant self-center whitespace-nowrap">
-              {{ stats().presentes }}/{{ stats().total }} presentes
-            </div>
-          </div>
 
           <!-- Desktop -->
           <div class="hidden md:block overflow-x-auto">
@@ -237,6 +202,7 @@ function formatFechaLarga(fecha: string): string {
               <table class="w-full text-left border-collapse animate-pulse">
                 <thead>
                   <tr class="bg-surface-container border-b border-outline-variant/20">
+                    <th class="px-md py-sm font-label-sm text-label-sm uppercase text-on-surface-variant tracking-wider w-16">#</th>
                     <th class="px-md py-sm font-label-sm text-label-sm uppercase text-on-surface-variant tracking-wider">Estudiante</th>
                     <th class="px-md py-sm font-label-sm text-label-sm uppercase text-on-surface-variant tracking-wider">ID Académico</th>
                     <th class="px-md py-sm font-label-sm text-label-sm uppercase text-on-surface-variant tracking-wider text-center">Asistencia</th>
@@ -246,6 +212,7 @@ function formatFechaLarga(fecha: string): string {
                 <tbody>
                   @for (i of [1, 2, 3, 4, 5]; track i) {
                     <tr class="border-b border-outline-variant/10">
+                      <td class="px-md py-sm"><div class="h-4 bg-on-surface/10 rounded w-6"></div></td>
                       <td class="px-md py-sm"><div class="flex items-center gap-md"><div class="w-10 h-10 rounded-full bg-on-surface/10"></div><div class="h-4 bg-on-surface/10 rounded w-40"></div></div></td>
                       <td class="px-md py-sm"><div class="h-3.5 bg-on-surface/10 rounded w-24"></div></td>
                       <td class="px-md py-sm"><div class="h-9 bg-on-surface/10 rounded-lg w-48 mx-auto"></div></td>
@@ -258,6 +225,7 @@ function formatFechaLarga(fecha: string): string {
               <table class="w-full text-left border-collapse">
                 <thead>
                   <tr class="bg-surface-container border-b border-outline-variant/20">
+                    <th class="px-md py-sm font-label-sm text-label-sm uppercase text-on-surface-variant tracking-wider w-16">#</th>
                     <th class="px-md py-sm font-label-sm text-label-sm uppercase text-on-surface-variant tracking-wider">Estudiante</th>
                     <th class="px-md py-sm font-label-sm text-label-sm uppercase text-on-surface-variant tracking-wider">ID Académico</th>
                     <th class="px-md py-sm font-label-sm text-label-sm uppercase text-on-surface-variant tracking-wider text-center">Asistencia</th>
@@ -265,8 +233,9 @@ function formatFechaLarga(fecha: string): string {
                   </tr>
                 </thead>
                 <tbody>
-                  @for (est of filtered(); track est.id) {
+                  @for (est of service.estudiantes(); track est.id; let i = $index) {
                     <tr class="border-b border-outline-variant/10 hover:bg-surface-container-low transition-colors">
+                      <td class="px-md py-sm font-label-md text-label-md text-on-surface-variant">{{ i + 1 }}</td>
                       <td class="px-md py-sm">
                         <div class="flex items-center gap-md">
                           <div class="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center font-label-md text-label-md font-bold">
@@ -278,16 +247,16 @@ function formatFechaLarga(fecha: string): string {
                       <td class="px-md py-sm font-label-sm text-label-sm text-on-surface-variant font-mono">{{ est.id }}</td>
                       <td class="px-md py-sm">
                         <div class="flex justify-center gap-2">
-                          <button type="button" (click)="service.marcarEstudiante(est.id, true)"
-                            class="px-3 py-1.5 rounded-lg text-label-sm font-label-sm border transition-all"
+                          <button type="button" (click)="service.marcarEstudiante(est.id, true)" [disabled]="soloLectura()"
+                            class="px-3 py-1.5 rounded-lg text-label-sm font-label-sm border transition-all disabled:cursor-default disabled:opacity-100"
                             [class.bg-green-100]="est.presente === true"
                             [class.border-green-600]="est.presente === true"
                             [class.text-green-800]="est.presente === true"
                             [class.border-outline-variant]="est.presente !== true"
                             [class.text-on-surface-variant]="est.presente !== true"
                           >Presente</button>
-                          <button type="button" (click)="service.marcarEstudiante(est.id, false)"
-                            class="px-3 py-1.5 rounded-lg text-label-sm font-label-sm border transition-all"
+                          <button type="button" (click)="service.marcarEstudiante(est.id, false)" [disabled]="soloLectura()"
+                            class="px-3 py-1.5 rounded-lg text-label-sm font-label-sm border transition-all disabled:cursor-default disabled:opacity-100"
                             [class.bg-red-100]="est.presente === false"
                             [class.border-red-600]="est.presente === false"
                             [class.text-red-800]="est.presente === false"
@@ -300,13 +269,14 @@ function formatFechaLarga(fecha: string): string {
                         <input type="text" placeholder="Nota (opcional)..."
                           [ngModel]="est.nota"
                           (ngModelChange)="service.actualizarNota(est.id, $event)"
-                          class="bg-transparent border-b border-transparent focus:border-primary outline-none text-body-sm py-1 w-full italic opacity-80 focus:opacity-100 transition-all"
+                          [readonly]="soloLectura()"
+                          class="bg-transparent border-b border-transparent focus:border-primary outline-none text-body-sm py-1 w-full italic opacity-80 focus:opacity-100 transition-all read-only:cursor-default"
                         />
                       </td>
                     </tr>
                   } @empty {
                     <tr>
-                      <td colspan="4" class="text-center py-xl text-on-surface-variant font-body-md text-body-md">
+                      <td colspan="5" class="text-center py-xl text-on-surface-variant font-body-md text-body-md">
                         No se encontraron estudiantes
                       </td>
                     </tr>
@@ -321,25 +291,26 @@ function formatFechaLarga(fecha: string): string {
             @if (service.loading()) {
               <div class="p-md text-center text-on-surface-variant font-body-sm">Cargando…</div>
             } @else {
-              @for (est of filtered(); track est.id) {
+              @for (est of service.estudiantes(); track est.id; let i = $index) {
                 <div class="p-md space-y-sm">
                   <div class="flex items-center gap-md">
-                    <div class="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold">{{ getInitials(est.nombre) }}</div>
+                    <span class="w-7 h-7 rounded-full bg-surface-container text-on-surface-variant flex items-center justify-center font-label-sm text-label-sm font-bold shrink-0">{{ i + 1 }}</span>
+                    <div class="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold shrink-0">{{ getInitials(est.nombre) }}</div>
                     <div class="min-w-0">
                       <p class="font-label-md text-label-md font-bold truncate">{{ est.nombre }}</p>
                       <p class="font-body-sm text-body-sm text-on-surface-variant font-mono">{{ est.id }}</p>
                     </div>
                   </div>
                   <div class="flex gap-2">
-                    <button type="button" (click)="service.marcarEstudiante(est.id, true)"
-                      class="flex-1 py-2 rounded-lg text-label-sm border"
+                    <button type="button" (click)="service.marcarEstudiante(est.id, true)" [disabled]="soloLectura()"
+                      class="flex-1 py-2 rounded-lg text-label-sm border disabled:cursor-default disabled:opacity-100"
                       [class.bg-green-100]="est.presente === true"
                       [class.border-green-600]="est.presente === true"
                       [class.text-green-800]="est.presente === true"
                       [class.border-outline-variant]="est.presente !== true"
                     >Presente</button>
-                    <button type="button" (click)="service.marcarEstudiante(est.id, false)"
-                      class="flex-1 py-2 rounded-lg text-label-sm border"
+                    <button type="button" (click)="service.marcarEstudiante(est.id, false)" [disabled]="soloLectura()"
+                      class="flex-1 py-2 rounded-lg text-label-sm border disabled:cursor-default disabled:opacity-100"
                       [class.bg-red-100]="est.presente === false"
                       [class.border-red-600]="est.presente === false"
                       [class.text-red-800]="est.presente === false"
@@ -349,7 +320,8 @@ function formatFechaLarga(fecha: string): string {
                   <input type="text" placeholder="Nota (opcional)..."
                     [ngModel]="est.nota"
                     (ngModelChange)="service.actualizarNota(est.id, $event)"
-                    class="w-full bg-surface-container border border-outline-variant/35 rounded-lg py-2 px-3 text-body-sm outline-none"
+                    [readonly]="soloLectura()"
+                    class="w-full bg-surface-container border border-outline-variant/35 rounded-lg py-2 px-3 text-body-sm outline-none read-only:cursor-default"
                   />
                 </div>
               } @empty {
@@ -368,10 +340,12 @@ export class AsistenciaComponent {
   private readonly toast = inject(ToastService);
   private readonly horariosService = inject(HorariosService);
   private readonly auth = inject(AuthService);
+  private readonly firestore = inject(Firestore);
 
-  readonly searchQuery = signal('');
   readonly isSaving = signal(false);
   readonly sesionActiva = signal(false);
+  readonly soloLectura = signal(false);
+  private readonly refreshSemana = signal(0);
 
   readonly hoy = getTodayString();
   readonly fechaHoyLarga = formatFechaLarga(this.hoy);
@@ -384,7 +358,8 @@ export class AsistenciaComponent {
     return this.horariosService.horarios().filter((h) => h.docenteCodigo.replace(/^#/, '') === cod);
   });
 
-  readonly clasesSemana = computed(() => {
+  private readonly clasesSemanaBase = computed(() => {
+    this.refreshSemana();
     const horarios = this.horariosDocente();
     const hoy = this.hoy;
     const inicioSemana = this.getInicioSemana(new Date());
@@ -393,6 +368,7 @@ export class AsistenciaComponent {
       diaLabel: string;
       diaCorto: string;
       esHoy: boolean;
+      esPasada: boolean;
       horario: (typeof horarios)[number];
     }> = [];
 
@@ -408,12 +384,45 @@ export class AsistenciaComponent {
         .sort((a, b) => a.horaInicio.localeCompare(b.horaInicio));
 
       for (const h of delDia) {
-        resultado.push({ fecha, diaLabel, diaCorto, esHoy: fecha === hoy, horario: h });
+        resultado.push({
+          fecha,
+          diaLabel,
+          diaCorto,
+          esHoy: fecha === hoy,
+          esPasada: fecha < hoy,
+          horario: h,
+        });
       }
     }
 
     return resultado;
   });
+
+  readonly clasesSemana = toSignal(
+    toObservable(this.clasesSemanaBase).pipe(
+      switchMap((base) => {
+        if (base.length === 0) return of([]);
+        return new Promise<Array<any>>((resolve) => {
+          Promise.all(
+            base.map(async (c) => {
+              if (!c.esPasada) {
+                return { ...c, registrada: false, habilitada: c.esHoy };
+              }
+              try {
+                const ref = doc(this.firestore, 'asistencias', getDocId(c.fecha, c.horario.curso, c.horario.grupo));
+                const snap = await getDoc(ref);
+                const registrada = snap.exists();
+                return { ...c, registrada, habilitada: !registrada };
+              } catch {
+                return { ...c, registrada: false, habilitada: true };
+              }
+            })
+          ).then(resolve);
+        });
+      })
+    ),
+    { initialValue: [] as Array<any> }
+  );
 
   readonly diaSemanaFecha = computed(() => {
     const f = this.service.fecha();
@@ -434,17 +443,34 @@ export class AsistenciaComponent {
   });
 
   readonly tituloFecha = computed(() => formatFechaLarga(this.service.fecha()));
-  readonly stats = computed(() => this.service.getStats());
 
-  readonly filtered = computed(() => {
-    const q = this.searchQuery().toLowerCase().trim();
-    const list = this.service.estudiantes();
-    if (!q) return list;
-    return list.filter((e) => {
-      const nombre = (e.nombre || '').toLowerCase();
-      const id = (e.id || '').toLowerCase();
-      return nombre.includes(q) || id.includes(q);
-    });
+  readonly dentroDeHorario = computed(() => {
+    const h = this.horarioSeleccionado();
+    if (!h) return false;
+    if (this.service.fecha() !== this.hoy) return false;
+    const now = new Date();
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    const [hiH, hiM] = h.horaInicio.split(':').map(Number);
+    const [hfH, hfM] = h.horaFin.split(':').map(Number);
+    return nowMin >= hiH * 60 + hiM && nowMin <= hfH * 60 + hfM;
+  });
+
+  dentroDeHoraClase(h: { horaInicio: string; horaFin: string }): boolean {
+    const now = new Date();
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    const [hiH, hiM] = h.horaInicio.split(':').map(Number);
+    const [hfH, hfM] = h.horaFin.split(':').map(Number);
+    return nowMin >= hiH * 60 + hiM && nowMin <= hfH * 60 + hfM;
+  }
+
+  readonly textoBotonGuardar = computed(() => {
+    if (!this.service.registrada()) return 'Guardar';
+    return this.dentroDeHorario() ? 'Editar' : 'Guardar';
+  });
+
+  readonly botonGuardarDeshabilitado = computed(() => {
+    if (this.service.registrada() && !this.dentroDeHorario()) return true;
+    return false;
   });
 
   formatFechaLarga = formatFechaLarga;
@@ -468,7 +494,20 @@ export class AsistenciaComponent {
   }
 
   async iniciarSesion(horarioId: string, fecha: string = this.hoy): Promise<void> {
-    if (fecha !== this.hoy) return;
+    if (fecha > this.hoy) return;
+    this.soloLectura.set(false);
+    await this.service.actualizarFecha(fecha);
+    this.horarioSeleccionadoId.set(horarioId);
+    const h = this.horariosDocente().find((x) => x.id === horarioId);
+    if (h) {
+      await this.service.actualizarCurso(h.curso);
+      await this.service.actualizarGrupo(h.grupo);
+    }
+    this.sesionActiva.set(true);
+  }
+
+  async verSesion(horarioId: string, fecha: string): Promise<void> {
+    this.soloLectura.set(true);
     await this.service.actualizarFecha(fecha);
     this.horarioSeleccionadoId.set(horarioId);
     const h = this.horariosDocente().find((x) => x.id === horarioId);
@@ -482,6 +521,7 @@ export class AsistenciaComponent {
   volverASeleccion(): void {
     this.sesionActiva.set(false);
     this.horarioSeleccionadoId.set('');
+    this.refreshSemana.update((v) => v + 1);
   }
 
   onFechaChange(value: string): void {
@@ -503,7 +543,7 @@ export class AsistenciaComponent {
     try {
       const ok = await this.service.guardar();
       if (ok) {
-        const s = this.stats();
+        const s = this.service.getStats();
         this.toast.show(`Asistencia guardada: ${s.presentes}/${s.total} presentes.`, 'success');
       } else {
         this.toast.show('No se pudo guardar la asistencia. Revisá tu conexión.', 'error');
