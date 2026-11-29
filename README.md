@@ -95,17 +95,18 @@ src/
 ## Features por rol
 
 ### 👑 Administrador
-- Dashboard con estadísticas en tiempo real (estudiantes, docentes, cursos, materiales)
-- CRUD de estudiantes — tabla responsive (desktop table + mobile cards), filtros por nombre/carrera/estado, paginación (7 por página), modal crear/editar
-- CRUD de docentes — filtros por nombre/especialidad/estado, badges de cursos
-- Gestión de materiales — subida drag-and-drop con validación de tipo y tamaño, grid de tarjetas, filtros por curso/tipo
-- Perfil — edición de datos + cambio de contraseña con reautenticación
+- Dashboard con estadísticas (estudiantes, docentes, materiales)
+- CRUD de estudiantes: grupo (select), carreras maestras, filtros en tiempo real, validaciones; listado agrupado/optimizado
+- CRUD de docentes con filtros y badges de cursos
+- Gestión de materiales con subida (drag-and-drop) y filtros
+- **Horarios**: asignación por docente (días, bloques de hora, grupo, aula, curso), agrupados en listado y edición de bloques en detalle
+- Perfil con edición y cambio de contraseña
 
 ### 👨‍🏫 Docente
-- Dashboard — total alumnos, promedio de asistencia, materiales subidos
-- Registro de asistencia — selector de curso/grupo, radios presente/ausente, notas por estudiante, botón "Marcar todos", estadísticas en vivo, auto-guardado en Firestore
-- Gestión de materiales — subida drag-and-drop, filtros por nombre/formato, ordenamiento
-- Perfil — datos personales + extendidos (teléfono, especialización, fecha de nacimiento), cambio de contraseña
+- Dashboard con accesos rápidos
+- **Asistencia**: selección por fecha y horarios asignados por el admin (día), marca presente/ausente y notas, guardado en Firestore
+- Gestión de materiales (subida, filtros, descarga)
+- Perfil y cambio de contraseña
 
 ### 🎓 Estudiante
 - Dashboard — banner de bienvenida personalizado, asistencia del mes, materiales disponibles
@@ -208,29 +209,12 @@ ng serve
 ### Colecciones en Firestore
 
 ```
-estudiantes/          → { id, codigo, nombre, email, salon, carrera, estado }
-docentes/             → { id, codigo, nombre, email, especialidad, cursos[], estado }
+estudiantes/          → { id, codigo, nombre, email, salon, carrera, estado, foto?, telefono?, ... }
+docentes/             → { id, codigo, nombre, email, especialidad, cursos[], estado, ... }
 materiales/           → { id, nombre, curso, tipo, tamano, url, storagePath, fecha, subidoPor }
-asistencias/          → { id, fecha, curso, grupo, registro: { estudianteId: presente|ausente } }
-usuarios/             → { id, email, nombre, rol, uid }
+asistencias/          → { id, fecha, curso, grupo, estudiantes: [{ id, nombre, presente, nota }] }
+horarios/             → { id, docenteCodigo, docenteNombre, curso, grupo, aula?, diaSemana, horaInicio, horaFin }
+usuarios/             → { id, email, nombre, rol, uid, username }
 ```
 
 ---
-
-## Estado del proyecto
-
-✅ **Completo** — Funcionalidad core implementada y operativa:
-
-- [x] Autenticación con Firebase (login/logout, guards por rol)
-- [x] CRUD estudiantes, docentes, materiales (admin)
-- [x] Registro de asistencia con Firestore (docente)
-- [x] Visualización con gauge circular e historial (estudiante)
-- [x] Subida/descarga de archivos con Supabase Storage
-- [x] Perfiles de usuario con edición y cambio de contraseña
-- [x] Componentes compartidos: Modal, Toast, Confirm, Pagination
-- [x] Dashboards con estadísticas por rol
-- [x] Diseño responsive con Tailwind CSS
-- [x] Lazy loading por módulo de rol
-- [ ] Tests unitarios (pendiente completar cobertura)
-- [ ] PWA / Service Worker
-- [ ] Modo offline con Firestore persistence

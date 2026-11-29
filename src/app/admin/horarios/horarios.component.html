@@ -59,72 +59,125 @@
         <span class="material-symbols-outlined">close</span>
       </button>
     </div>
-    <form class="p-md space-y-md" (ngSubmit)="onSubmit()">
+    <form class="p-md space-y-md" (ngSubmit)="onSubmit()" novalidate>
       <div class="space-y-1">
         <label class="font-label-sm text-label-sm text-on-surface-variant block">Docente <span class="text-error">*</span></label>
         <input type="text" [(ngModel)]="filtroDocente" name="filtroDocente" placeholder="Buscar docente..." class="w-full bg-surface-container-low border border-outline-variant rounded-lg py-2 px-3 text-body-sm mb-2 focus:border-primary focus:bg-white outline-none" />
-        <select [(ngModel)]="formDocenteCodigo" name="docente" required class="w-full bg-surface-container-low border border-outline-variant rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white">
+        <select
+          [(ngModel)]="formDocenteCodigo"
+          name="docente"
+          required
+          class="w-full bg-surface-container-low border rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white"
+          [class.border-error]="formSubmitted && !formDocenteCodigo"
+          [class.border-outline-variant]="!(formSubmitted && !formDocenteCodigo)"
+        >
           <option value="">Seleccionar...</option>
           @for (d of docentesFiltrados(); track d.codigo) {
             <option [value]="d.codigo">{{ d.nombre }} ({{ d.codigo }})</option>
           }
         </select>
-      </div>
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-md">
-        <div class="space-y-1">
-          <label class="font-label-sm text-label-sm text-on-surface-variant block">Curso <span class="text-error">*</span></label>
-          <select [(ngModel)]="formCurso" name="curso" required class="w-full bg-surface-container-low border border-outline-variant rounded-xl py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white shadow-sm">
-            <option value="">Elige un curso...</option>
-            @for (c of cursosTodos; track c) {
-              <option [value]="c">{{ c }}</option>
-            }
-          </select>
-        </div>
-        <div class="space-y-1">
-          <label class="font-label-sm text-label-sm text-on-surface-variant block">Grupo <span class="text-error">*</span></label>
-          <select [(ngModel)]="formGrupo" name="grupo" required class="w-full bg-surface-container-low border border-outline-variant rounded-xl py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white shadow-sm">
-            <option value="">Seleccionar...</option>
-            @for (g of grupos; track g) {
-              <option [value]="g">{{ g }}</option>
-            }
-          </select>
-        </div>
-        <div class="space-y-1">
-          <label class="font-label-sm text-label-sm text-on-surface-variant block">Aula</label>
-          <select [(ngModel)]="formAula" name="aula" class="w-full bg-surface-container-low border border-outline-variant rounded-xl py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white shadow-sm">
-            <option value="">Seleccionar...</option>
-            @for (a of aulas; track a) {
-              <option [value]="a">{{ a }}</option>
-            }
-          </select>
-        </div>
+        @if (formSubmitted && !formDocenteCodigo) {
+          <p class="font-label-sm text-label-sm text-error mt-1">Selecciona un docente.</p>
+        }
       </div>
       <div class="space-y-2">
         <label class="font-label-sm text-label-sm text-on-surface-variant block">Días y horarios (hasta 3 por día)</label>
         @for (dia of dias; track dia) {
           <div class="border border-outline-variant rounded-lg p-3 mb-2" [class.opacity-50]="!formDiasActivos[dia]">
-            <div class="flex items-center gap-2 mb-2">
+            <div class="flex items-center gap-2 mb-3">
               <input type="checkbox" [(ngModel)]="formDiasActivos[dia]" [name]="'activo_'+dia" class="accent-primary" />
               <span class="font-label-md text-label-md">{{ dia }}</span>
             </div>
             @if (formDiasActivos[dia]) {
               @for (b of formDiasBloques[dia]; track $index) {
-                <div class="flex gap-2 items-center mb-2">
-                  <input type="time" [(ngModel)]="b.inicio" [name]="dia+'_ini_'+$index" class="bg-surface-container-low border border-outline-variant rounded px-2 py-1 text-body-sm" />
-                  <span class="text-on-surface-variant">a</span>
-                  <input type="time" [(ngModel)]="b.fin" [name]="dia+'_fin_'+$index" class="bg-surface-container-low border border-outline-variant rounded px-2 py-1 text-body-sm" />
-                  @if (formDiasBloques[dia].length > 1) {
-                    <button type="button" class="text-error text-sm" (click)="removeBloque(dia, $index)">✕</button>
+                <div class="rounded-lg border border-outline/10 bg-surface-container-low p-3 mb-2 space-y-3">
+                  <div class="flex flex-wrap gap-2 items-center">
+                    <input
+                      type="time"
+                      [(ngModel)]="b.inicio"
+                      [name]="dia+'_ini_'+$index"
+                      class="bg-surface-container-lowest border rounded px-2 py-1.5 text-body-sm"
+                      [class.border-error]="formSubmitted && !b.inicio"
+                      [class.border-outline-variant]="!(formSubmitted && !b.inicio)"
+                    />
+                    <span class="text-on-surface-variant">a</span>
+                    <input
+                      type="time"
+                      [(ngModel)]="b.fin"
+                      [name]="dia+'_fin_'+$index"
+                      class="bg-surface-container-lowest border rounded px-2 py-1.5 text-body-sm"
+                      [class.border-error]="formSubmitted && !b.fin"
+                      [class.border-outline-variant]="!(formSubmitted && !b.fin)"
+                    />
+                    @if (formDiasBloques[dia].length > 1) {
+                      <button type="button" class="ml-auto text-error text-sm hover:underline" (click)="removeBloque(dia, $index)">Quitar</button>
+                    }
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div class="space-y-1">
+                      <label class="font-label-sm text-label-sm text-on-surface-variant block">Curso <span class="text-error">*</span></label>
+                      <select
+                        [(ngModel)]="b.curso"
+                        [name]="dia+'_curso_'+$index"
+                        required
+                        class="w-full bg-surface-container-lowest border rounded-lg py-2 px-3 font-body-md text-body-md focus:border-primary focus:bg-white"
+                        [class.border-error]="formSubmitted && !b.curso.trim()"
+                        [class.border-outline-variant]="!(formSubmitted && !b.curso.trim())"
+                      >
+                        <option value="">Elige un curso...</option>
+                        @for (c of cursosTodos; track c) {
+                          <option [value]="c">{{ c }}</option>
+                        }
+                      </select>
+                    </div>
+                    <div class="space-y-1">
+                      <label class="font-label-sm text-label-sm text-on-surface-variant block">Grupo <span class="text-error">*</span></label>
+                      <select
+                        [(ngModel)]="b.grupo"
+                        [name]="dia+'_grupo_'+$index"
+                        required
+                        class="w-full bg-surface-container-lowest border rounded-lg py-2 px-3 font-body-md text-body-md focus:border-primary focus:bg-white"
+                        [class.border-error]="formSubmitted && !b.grupo.trim()"
+                        [class.border-outline-variant]="!(formSubmitted && !b.grupo.trim())"
+                      >
+                        <option value="">Seleccionar...</option>
+                        @for (g of grupos; track g) {
+                          <option [value]="g">{{ g }}</option>
+                        }
+                      </select>
+                    </div>
+                    <div class="space-y-1">
+                      <label class="font-label-sm text-label-sm text-on-surface-variant block">Aula <span class="text-error">*</span></label>
+                      <select
+                        [(ngModel)]="b.aula"
+                        [name]="dia+'_aula_'+$index"
+                        required
+                        class="w-full bg-surface-container-lowest border rounded-lg py-2 px-3 font-body-md text-body-md focus:border-primary focus:bg-white"
+                        [class.border-error]="formSubmitted && !b.aula.trim()"
+                        [class.border-outline-variant]="!(formSubmitted && !b.aula.trim())"
+                      >
+                        <option value="">Seleccionar...</option>
+                        @for (a of aulas; track a) {
+                          <option [value]="a">{{ a }}</option>
+                        }
+                      </select>
+                    </div>
+                  </div>
+                  @if (formSubmitted && ( !b.inicio || !b.fin || !b.curso.trim() || !b.grupo.trim() || !b.aula.trim() )) {
+                    <p class="font-label-sm text-label-sm text-error">Completa los campos obligatorios de este horario.</p>
                   }
                 </div>
               }
               @if (formDiasBloques[dia].length < 3) {
-                <button type="button" class="text-primary text-sm font-label-sm" (click)="addBloque(dia)">+ Agregar horario</button>
+                <button type="button" class="text-primary text-sm font-label-sm hover:underline" (click)="addBloque(dia)">+ Agregar horario</button>
               }
             }
           </div>
         }
-        <p class="text-body-sm text-on-surface-variant italic">Al guardar se crea un registro por cada horario añadido (solo los días con horarios).</p>
+        @if (formSubmitted && !tieneDiaActivo()) {
+          <p class="font-label-sm text-label-sm text-error">Activa al menos un día y completa sus horarios.</p>
+        }
+        <p class="text-body-sm text-on-surface-variant italic">Al guardar se crea un registro por cada bloque añadido, con su curso, grupo y aula.</p>
       </div>
       <div class="flex justify-end gap-2 pt-sm border-t border-outline/10">
         <button type="button" class="border border-outline/20 px-md py-2.5 rounded-lg font-label-md text-label-md hover:bg-surface-container" (click)="closeModal()" [disabled]="saving">Cancelar</button>
@@ -137,7 +190,7 @@
 
   <!-- Modal detalles -->
   @if (showDetalle && detalleGrupo) {
-    <app-modal [isOpen]="showDetalle" (close)="cerrarDetalle()">
+    <app-modal [isOpen]="showDetalle" (close)="cerrarDetalle()" panelClass="sm:max-w-5xl">
       <div class="p-md border-b border-outline/10 flex justify-between items-center">
         <h3 class="font-headline-sm text-headline-sm text-on-surface">Detalle del horario</h3>
         <button class="w-9 h-9 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container" (click)="cerrarDetalle()">
@@ -147,52 +200,75 @@
       <div class="p-md space-y-md">
         <div class="space-y-1">
           <p><span class="font-label-md text-on-surface-variant">Docente:</span> {{ detalleGrupo.docenteNombre }} ({{ detalleGrupo.docenteCodigo }})</p>
-          <p><span class="font-label-md text-on-surface-variant">Curso:</span> {{ detalleGrupo.curso }}</p>
-          <p><span class="font-label-md text-on-surface-variant">Grupo:</span> {{ detalleGrupo.grupo }}</p>
-          <p><span class="font-label-md text-on-surface-variant">Aula:</span> {{ detalleGrupo.aula || '—' }}</p>
         </div>
         <div>
           <p class="font-label-md text-on-surface-variant mb-2">Horarios:</p>
-          <table class="w-full text-left border border-outline-variant rounded-lg overflow-hidden">
-            <thead class="bg-surface-container-low">
-              <tr>
-                <th class="px-3 py-2 text-label-sm text-on-surface-variant">Día</th>
-                <th class="px-3 py-2 text-label-sm text-on-surface-variant">Hora</th>
-                <th class="px-3 py-2 text-label-sm text-on-surface-variant text-right">Acción</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-outline/5">
-              @for (item of detalleGrupo.items; track item.id) {
+          <div class="overflow-x-auto sm:overflow-x-visible">
+            <table class="w-full text-left border border-outline-variant rounded-lg overflow-hidden min-w-[720px] sm:min-w-0">
+              <thead class="bg-surface-container-low">
                 <tr>
-                  @if (editandoItemId === item.id) {
-                    <td class="px-3 py-2">
-                      <select [(ngModel)]="editDia" name="editDia_{{item.id}}" class="border border-outline-variant rounded px-2 py-1 text-body-sm">
-                        @for (d of dias; track d) { <option [value]="d">{{ d }}</option> }
-                      </select>
-                    </td>
-                    <td class="px-3 py-2">
-                      <div class="flex gap-1 items-center">
-                        <input type="time" [(ngModel)]="editHoraInicio" name="editHi_{{item.id}}" class="border border-outline-variant rounded px-1 py-1 text-body-sm w-24" />
-                        <span>-</span>
-                        <input type="time" [(ngModel)]="editHoraFin" name="editHf_{{item.id}}" class="border border-outline-variant rounded px-1 py-1 text-body-sm w-24" />
-                      </div>
-                    </td>
-                    <td class="px-3 py-2 text-right">
-                      <button class="text-primary text-sm hover:underline mr-2" (click)="guardarEdicionItem(item)">Guardar</button>
-                      <button class="text-on-surface-variant text-sm hover:underline" (click)="cancelarEdicionItem()">Cancelar</button>
-                    </td>
-                  } @else {
-                    <td class="px-3 py-2 text-body-sm">{{ item.diaSemana }}</td>
-                    <td class="px-3 py-2 text-body-sm">{{ item.horaInicio }} - {{ item.horaFin }}</td>
-                    <td class="px-3 py-2 text-right">
-                      <button class="text-primary text-sm hover:underline mr-2" (click)="iniciarEdicionItem(item)">Editar</button>
-                      <button class="text-error text-sm hover:underline" (click)="confirmDelete(item); cerrarDetalle()">Eliminar</button>
-                    </td>
-                  }
+                  <th class="px-3 py-2 text-label-sm text-on-surface-variant">Día</th>
+                  <th class="px-3 py-2 text-label-sm text-on-surface-variant">Hora</th>
+                  <th class="px-3 py-2 text-label-sm text-on-surface-variant">Curso</th>
+                  <th class="px-3 py-2 text-label-sm text-on-surface-variant">Grupo</th>
+                  <th class="px-3 py-2 text-label-sm text-on-surface-variant">Aula</th>
+                  <th class="px-3 py-2 text-label-sm text-on-surface-variant text-right">Acción</th>
                 </tr>
-              }
-            </tbody>
-          </table>
+              </thead>
+              <tbody class="divide-y divide-outline/5">
+                @for (item of detalleGrupo.items; track item.id) {
+                  <tr>
+                    @if (editandoItemId === item.id) {
+                      <td class="px-3 py-2">
+                        <select [(ngModel)]="editDia" [name]="'editDia_'+item.id" class="border border-outline-variant rounded px-2 py-1 text-body-sm w-full">
+                          @for (d of dias; track d) { <option [value]="d">{{ d }}</option> }
+                        </select>
+                      </td>
+                      <td class="px-3 py-2">
+                        <div class="flex gap-1 items-center">
+                          <input type="time" [(ngModel)]="editHoraInicio" [name]="'editHi_'+item.id" class="border border-outline-variant rounded px-1 py-1 text-body-sm w-24" />
+                          <span>-</span>
+                          <input type="time" [(ngModel)]="editHoraFin" [name]="'editHf_'+item.id" class="border border-outline-variant rounded px-1 py-1 text-body-sm w-24" />
+                        </div>
+                      </td>
+                      <td class="px-3 py-2">
+                        <select [(ngModel)]="editCurso" [name]="'editCurso_'+item.id" class="border border-outline-variant rounded px-2 py-1 text-body-sm w-full">
+                          <option value="">Elige un curso...</option>
+                          @for (c of cursosTodos; track c) { <option [value]="c">{{ c }}</option> }
+                        </select>
+                      </td>
+                      <td class="px-3 py-2">
+                        <select [(ngModel)]="editGrupo" [name]="'editGrupo_'+item.id" class="border border-outline-variant rounded px-2 py-1 text-body-sm w-full">
+                          <option value="">Seleccionar...</option>
+                          @for (g of grupos; track g) { <option [value]="g">{{ g }}</option> }
+                        </select>
+                      </td>
+                      <td class="px-3 py-2">
+                        <select [(ngModel)]="editAula" [name]="'editAula_'+item.id" class="border border-outline-variant rounded px-2 py-1 text-body-sm w-full">
+                          <option value="">Seleccionar...</option>
+                          @for (a of aulas; track a) { <option [value]="a">{{ a }}</option> }
+                        </select>
+                      </td>
+                      <td class="px-3 py-2 text-right whitespace-nowrap">
+                        <button class="text-primary text-sm hover:underline mr-2" (click)="guardarEdicionItem(item)">Guardar</button>
+                        <button class="text-on-surface-variant text-sm hover:underline" (click)="cancelarEdicionItem()">Cancelar</button>
+                      </td>
+                    } @else {
+                      <td class="px-3 py-2 text-body-sm">{{ item.diaSemana }}</td>
+                      <td class="px-3 py-2 text-body-sm whitespace-nowrap">{{ item.horaInicio }} - {{ item.horaFin }}</td>
+                      <td class="px-3 py-2 text-body-sm">{{ item.curso }}</td>
+                      <td class="px-3 py-2 text-body-sm">{{ item.grupo }}</td>
+                      <td class="px-3 py-2 text-body-sm">{{ item.aula || '—' }}</td>
+                      <td class="px-3 py-2 text-right whitespace-nowrap">
+                        <button class="text-primary text-sm hover:underline mr-2" (click)="iniciarEdicionItem(item)">Editar</button>
+                        <button class="text-error text-sm hover:underline" (click)="confirmDelete(item); cerrarDetalle()">Eliminar</button>
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </app-modal>

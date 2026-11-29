@@ -1,8 +1,10 @@
 import { Component, EventEmitter, Input, Output, HostListener, OnChanges, SimpleChanges } from '@angular/core';
+import { NgClass } from '@angular/common';
 
 @Component({
   selector: 'app-modal',
   standalone: true,
+  imports: [NgClass],
   template: `
     @if (isOpen) {
       <div
@@ -10,7 +12,8 @@ import { Component, EventEmitter, Input, Output, HostListener, OnChanges, Simple
         (click)="onBackdrop($event)"
       >
         <div
-          class="bg-surface-container-lowest w-full max-h-[85vh] sm:max-h-[90vh] overflow-y-auto rounded-t-2xl sm:rounded-xl shadow-2xl sm:max-w-lg"
+          class="bg-surface-container-lowest w-full max-h-[85vh] sm:max-h-[90vh] overflow-y-auto rounded-t-2xl sm:rounded-xl shadow-2xl"
+          [ngClass]="panelClass"
           (click)="$event.stopPropagation()"
         >
           <ng-content />
@@ -21,6 +24,7 @@ import { Component, EventEmitter, Input, Output, HostListener, OnChanges, Simple
 })
 export class ModalComponent implements OnChanges {
   @Input({ required: true }) isOpen = false;
+  @Input() panelClass = 'sm:max-w-lg';
   @Output() close = new EventEmitter<void>();
 
   @HostListener('document:keydown.escape')

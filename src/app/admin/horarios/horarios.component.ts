@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HorariosService } from '../services/horarios.service';
 import { DocentesService } from '../services/docentes.service';
@@ -9,7 +9,7 @@ import { ToastService } from '../../shared/components/toast/toast.service';
 import { ASISTENCIA_GRUPOS, CURSOS_TODOS } from '../../shared/services/mock-data.service';
 
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'] as const;
-type Bloque = { inicio: string; fin: string };
+type Bloque = { inicio: string; fin: string; curso: string; grupo: string; aula: string };
 
 @Component({
   selector: 'app-admin-horarios',
@@ -33,15 +33,20 @@ export class AdminHorariosComponent {
   showModal = false;
   editandoId: string | null = null;
   saving = false;
+  formSubmitted = false;
+  private readonly savingSnapshot = signal<Horario[] | null>(null);
   showDetalle = false;
   detalleGrupo: { docenteCodigo: string; docenteNombre: string; curso: string; grupo: string; aula?: string; items: Horario[] } | null = null;
   editandoItemId: string | null = null;
   editDia = '';
   editHoraInicio = '';
   editHoraFin = '';
+  editCurso = '';
+  editGrupo = '';
+  editAula = '';
 
   readonly horariosAgrupados = computed(() => {
-    const list = this.horarios();
+    const list = this.savingSnapshot() ?? this.horarios();
     const map = new Map<string, { docenteCodigo: string; docenteNombre: string; curso: string; grupo: string; aula?: string; items: Horario[] }>();
     for (const h of list) {
       const key = `${h.docenteCodigo}|${h.curso}|${h.grupo}|${h.aula || ''}`;
@@ -54,9 +59,6 @@ export class AdminHorariosComponent {
   });
 
   formDocenteCodigo = '';
-  formCurso = '';
-  formGrupo = '';
-  formAula = '';
   filtroDocente = '';
 
   formDiasActivos: Record<string, boolean> = this.initDiasActivos();
@@ -68,9 +70,13 @@ export class AdminHorariosComponent {
     return cfg;
   }
 
+  private nuevoBloque(): Bloque {
+    return { inicio: '08:00', fin: '10:00', curso: '', grupo: '', aula: '' };
+  }
+
   private initDiasBloques(): Record<string, Bloque[]> {
     const cfg: Record<string, Bloque[]> = {};
-    for (const d of DIAS) cfg[d] = [{ inicio: '08:00', fin: '10:00' }];
+    for (const d of DIAS) cfg[d] = [this.nuevoBloque()];
     return cfg;
   }
 
@@ -89,11 +95,9 @@ export class AdminHorariosComponent {
     this.editandoId = null;
     this.formDocenteCodigo = '';
     this.filtroDocente = '';
-    this.formCurso = '';
-    this.formGrupo = '';
-    this.formAula = '';
     this.formDiasActivos = this.initDiasActivos();
     this.formDiasBloques = this.initDiasBloques();
+    this.formSubmitted = false;
     this.showModal = true;
   }
 
@@ -103,7 +107,7 @@ export class AdminHorariosComponent {
 
   addBloque(dia: string): void {
     if (this.formDiasBloques[dia].length >= 3) return;
-    this.formDiasBloques[dia] = [...this.formDiasBloques[dia], { inicio: '08:00', fin: '10:00' }];
+    this.formDiasBloques[dia] = [...this.formDiasBloques[dia], this.nuevoBloque()];
   }
 
 
@@ -116,6 +120,7 @@ export class AdminHorariosComponent {
   closeModal(): void {
     this.showModal = false;
     this.editandoId = null;
+    this.formSubmitted = false;
   }
 
   verDetalleGrupo(g: { docenteCodigo: string; docenteNombre: string; curso: string; grupo: string; aula?: string; items: Horario[] }): void {
@@ -134,6 +139,9 @@ export class AdminHorariosComponent {
     this.editDia = item.diaSemana;
     this.editHoraInicio = item.horaInicio;
     this.editHoraFin = item.horaFin;
+    this.editCurso = item.curso;
+    this.editGrupo = item.grupo;
+    this.editAula = item.aula ?? '';
   }
 
   cancelarEdicionItem(): void {
@@ -142,21 +150,33 @@ export class AdminHorariosComponent {
 
   async guardarEdicionItem(item: Horario): Promise<void> {
     if (!this.editandoItemId || !item.id) return;
+    if (!this.editDia || !this.editHoraInicio || !this.editHoraFin || !this.editCurso.trim() || !this.editGrupo.trim() || !this.editAula.trim()) {
+      this.toast.show('Completa todos los campos del horario.', 'error');
+      return;
+    }
     try {
-      await this.service.actualizar(item.id, {
+      const cambios: Partial<Horario> = {
         diaSemana: this.editDia as Horario['diaSemana'],
         horaInicio: this.editHoraInicio,
         horaFin: this.editHoraFin,
-      });
+        curso: this.editCurso.trim(),
+        grupo: this.editGrupo.trim(),
+        aula: this.editAula.trim(),
+      };
+      await this.service.actualizar(item.id, cambios);
       this.toast.show('Horario actualizado.', 'success');
       this.editandoItemId = null;
       if (this.detalleGrupo) {
-        this.detalleGrupo = {
-          ...this.detalleGrupo,
-          items: this.detalleGrupo.items.map((i) =>
-            i.id === item.id ? { ...i, diaSemana: this.editDia as Horario['diaSemana'], horaInicio: this.editHoraInicio, horaFin: this.editHoraFin } : i
-          ),
-        };
+        const actualizado: Horario = { ...item, ...cambios };
+        const mismaAgrupacion =
+          actualizado.curso === this.detalleGrupo.curso &&
+          actualizado.grupo === this.detalleGrupo.grupo &&
+          (actualizado.aula || '') === (this.detalleGrupo.aula || '');
+        const items = mismaAgrupacion
+          ? this.detalleGrupo.items.map((i) => (i.id === item.id ? actualizado : i))
+          : this.detalleGrupo.items.filter((i) => i.id !== item.id);
+        this.detalleGrupo = items.length > 0 ? { ...this.detalleGrupo, items } : null;
+        if (!this.detalleGrupo) this.showDetalle = false;
       }
     } catch (e) {
       this.toast.show('Error al actualizar.', 'error');
@@ -187,41 +207,55 @@ export class AdminHorariosComponent {
       });
   }
 
+  private bloqueIncompleto(b: Bloque): boolean {
+    return !b.inicio || !b.fin || !b.curso.trim() || !b.grupo.trim() || !b.aula.trim();
+  }
+
+  tieneDiaActivo(): boolean {
+    return this.dias.some((d) => this.formDiasActivos[d]);
+  }
+
   async onSubmit(): Promise<void> {
-    if (!this.formDocenteCodigo || !this.formCurso.trim() || !this.formGrupo.trim()) {
-      this.toast.show('Completa docente, curso y grupo.', 'error');
-      return;
+    this.formSubmitted = true;
+
+    if (!this.formDocenteCodigo) return;
+
+    const bloquesAGuardar: Array<{ dia: (typeof DIAS)[number]; bloque: Bloque }> = [];
+    for (const dia of this.dias) {
+      if (!this.formDiasActivos[dia]) continue;
+      for (const b of this.formDiasBloques[dia] ?? []) {
+        if (this.bloqueIncompleto(b)) return;
+        bloquesAGuardar.push({ dia, bloque: b });
+      }
     }
+
+    if (bloquesAGuardar.length === 0) return;
+
+    this.savingSnapshot.set([...this.horarios()]);
     this.saving = true;
     const docente = this.docentes().find((d) => d.codigo === this.formDocenteCodigo);
     const docenteNombre = docente?.nombre ?? '';
     try {
-      let count = 0;
-      for (const dia of this.dias) {
-        if (!this.formDiasActivos[dia]) continue;
-        const bloques = (this.formDiasBloques[dia] ?? []).filter((b) => b.inicio && b.fin);
-        for (const b of bloques) {
-          await this.service.crear({
-            docenteCodigo: this.formDocenteCodigo,
-            docenteNombre,
-            curso: this.formCurso.trim(),
-            grupo: this.formGrupo.trim(),
-            aula: this.formAula.trim() || undefined,
-            diaSemana: dia,
-            horaInicio: b.inicio,
-            horaFin: b.fin,
-          } as any);
-          count++;
-        }
+      for (const { dia, bloque } of bloquesAGuardar) {
+        await this.service.crear({
+          docenteCodigo: this.formDocenteCodigo,
+          docenteNombre,
+          curso: bloque.curso.trim(),
+          grupo: bloque.grupo.trim(),
+          aula: bloque.aula.trim() || undefined,
+          diaSemana: dia,
+          horaInicio: bloque.inicio,
+          horaFin: bloque.fin,
+        } as any);
       }
-      if (count === 0) { this.toast.show('Activa al menos un día con horario.', 'error'); this.saving = false; return; }
-      this.toast.show(`Horario(s) creado(s): ${count}.`, 'success');
+      this.toast.show(`Horario(s) creado(s): ${bloquesAGuardar.length}.`, 'success');
       this.closeModal();
     } catch (e) {
       console.error(e);
       this.toast.show('Error al guardar horario.', 'error');
     } finally {
       this.saving = false;
+      this.savingSnapshot.set(null);
     }
   }
 
