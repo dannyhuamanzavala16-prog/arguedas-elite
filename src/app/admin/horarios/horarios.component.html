@@ -65,6 +65,7 @@
         <input type="text" [(ngModel)]="filtroDocente" name="filtroDocente" placeholder="Buscar docente..." class="w-full bg-surface-container-low border border-outline-variant rounded-lg py-2 px-3 text-body-sm mb-2 focus:border-primary focus:bg-white outline-none" />
         <select
           [(ngModel)]="formDocenteCodigo"
+          (ngModelChange)="onDocenteChange($event)"
           name="docente"
           required
           class="w-full bg-surface-container-low border rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white"
@@ -82,10 +83,19 @@
       </div>
       <div class="space-y-2">
         <label class="font-label-sm text-label-sm text-on-surface-variant block">Días y horarios (hasta 3 por día)</label>
+        @if (!formDocenteCodigo) {
+          <p class="font-label-sm text-label-sm text-error">Selecciona un docente antes de activar los días.</p>
+        }
         @for (dia of dias; track dia) {
           <div class="border border-outline-variant rounded-lg p-3 mb-2" [class.opacity-50]="!formDiasActivos[dia]">
             <div class="flex items-center gap-2 mb-3">
-              <input type="checkbox" [(ngModel)]="formDiasActivos[dia]" [name]="'activo_'+dia" class="accent-primary" />
+              <input
+                type="checkbox"
+                [(ngModel)]="formDiasActivos[dia]"
+                [name]="'activo_'+dia"
+                class="accent-primary"
+                [disabled]="!formDocenteCodigo"
+              />
               <span class="font-label-md text-label-md">{{ dia }}</span>
             </div>
             @if (formDiasActivos[dia]) {
@@ -120,12 +130,17 @@
                         [(ngModel)]="b.curso"
                         [name]="dia+'_curso_'+$index"
                         required
-                        class="w-full bg-surface-container-lowest border rounded-lg py-2 px-3 font-body-md text-body-md focus:border-primary focus:bg-white"
+                        [disabled]="!formDocenteCodigo || cursosDelDocente.length === 0"
+                        class="w-full bg-surface-container-lowest border rounded-lg py-2 px-3 font-body-md text-body-md focus:border-primary focus:bg-white disabled:opacity-60 disabled:cursor-not-allowed"
                         [class.border-error]="formSubmitted && !b.curso.trim()"
                         [class.border-outline-variant]="!(formSubmitted && !b.curso.trim())"
                       >
-                        <option value="">Elige un curso...</option>
-                        @for (c of cursosTodos; track c) {
+                        <option value="">
+                          @if (!formDocenteCodigo) { Selecciona un docente primero }
+                          @else if (cursosDelDocente.length === 0) { El docente no tiene cursos asignados }
+                          @else { Elige un curso... }
+                        </option>
+                        @for (c of cursosDelDocente; track c) {
                           <option [value]="c">{{ c }}</option>
                         }
                       </select>
@@ -245,7 +260,7 @@
                       <td class="px-3 py-2">
                         <select [(ngModel)]="editCurso" [name]="'editCurso_'+item.id" class="border border-outline-variant rounded px-2 py-1 text-body-sm w-full">
                           <option value="">Elige un curso...</option>
-                          @for (c of cursosTodos; track c) { <option [value]="c">{{ c }}</option> }
+                          @for (c of cursosDeDocente(detalleGrupo.docenteCodigo); track c) { <option [value]="c">{{ c }}</option> }
                         </select>
                       </td>
                       <td class="px-3 py-2">
@@ -294,7 +309,7 @@
                     <td class="px-3 py-2">
                       <select [(ngModel)]="nuevoCurso" name="nuevoCurso" class="border border-outline-variant rounded px-2 py-1 text-body-sm w-full">
                         <option value="">Elige un curso...</option>
-                        @for (c of cursosTodos; track c) { <option [value]="c">{{ c }}</option> }
+                        @for (c of cursosDeDocente(detalleGrupo.docenteCodigo); track c) { <option [value]="c">{{ c }}</option> }
                       </select>
                     </td>
                     <td class="px-3 py-2">

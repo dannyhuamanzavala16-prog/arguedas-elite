@@ -99,6 +99,30 @@ export class AdminHorariosComponent {
     return list.filter((d) => d.nombre.toLowerCase().includes(q) || d.codigo.toLowerCase().includes(q));
   });
 
+  cursosDeDocente(codigo: string): string[] {
+    return this.docentes().find((d) => d.codigo === codigo)?.cursos ?? [];
+  }
+
+  get cursosDelDocente(): string[] {
+    return this.cursosDeDocente(this.formDocenteCodigo);
+  }
+
+  onDocenteChange(codigo: string): void {
+    this.formDocenteCodigo = codigo;
+    if (!codigo) {
+      this.formDiasActivos = this.initDiasActivos();
+      this.formDiasBloques = this.initDiasBloques();
+      return;
+    }
+    const cursos = this.cursosDelDocente;
+    for (const dia of this.dias) {
+      this.formDiasBloques[dia] = (this.formDiasBloques[dia] ?? []).map((b) => ({
+        ...b,
+        curso: cursos.includes(b.curso) ? b.curso : '',
+      }));
+    }
+  }
+
   openCreate(): void {
     this.editandoId = null;
     this.formDocenteCodigo = '';

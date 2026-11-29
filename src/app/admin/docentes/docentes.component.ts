@@ -9,6 +9,7 @@ import { PaginationComponent } from '../../shared/components/pagination/paginati
 import { ConfirmService } from '../../shared/components/confirm/confirm.service';
 import { ToastService } from '../../shared/components/toast/toast.service';
 import { FotoService } from '../../shared/services/foto.service';
+import { CURSOS_POR_GRUPO } from '../../shared/services/mock-data.service';
 
 const AVATAR_COLORS = ['bg-primary-fixed', 'bg-tertiary-fixed', 'bg-outline-variant', 'bg-primary-fixed-dim', 'bg-secondary-container/20'];
 const ROWS_PER_PAGE = 7;
@@ -33,52 +34,55 @@ const ROWS_PER_PAGE = 7;
 
       <!-- Table Card -->
       <div class="bg-surface-container-lowest rounded-xl shadow-sm border border-outline/10 overflow-hidden">
-        <!-- Toolbar -->
-        <div class="p-md border-b border-outline/10 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-md">
-          <h3 class="font-headline-sm text-headline-sm text-on-surface">Listado de Docentes</h3>
-          <div class="flex items-center gap-sm w-full sm:w-auto">
-            <button class="flex-1 sm:flex-none flex items-center justify-center gap-2 border border-outline/20 px-sm py-1.5 rounded-lg text-label-md font-label-md hover:bg-surface-container transition-colors"
-                    (click)="toggleFilters()">
-              <span class="material-symbols-outlined text-[18px]">filter_list</span> Filtrar
-            </button>
-          </div>
-        </div>
-
-        <!-- Filter Panel -->
-        @if (showFilters) {
-          <div class="p-md bg-surface-container-low border-b border-outline/10">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-md">
-              <div>
-                <label class="font-label-sm text-label-sm text-on-surface-variant block mb-1">Buscar por nombre</label>
-                <input type="text" [(ngModel)]="filterNombre" placeholder="Escribe un nombre..."
-                       class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg py-2 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all" />
-              </div>
-              <div>
-                <label class="font-label-sm text-label-sm text-on-surface-variant block mb-1">Especialidad</label>
-                <select [(ngModel)]="filterEspecialidad"
-                        class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg py-2 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all">
-                  <option value="">Todas</option>
-                  @for (e of especialidades(); track e) { <option [value]="e">{{ e }}</option> }
-                </select>
-              </div>
-              <div>
-                <label class="font-label-sm text-label-sm text-on-surface-variant block mb-1">Estado</label>
-                <select [(ngModel)]="filterEstado"
-                        class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg py-2 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all">
-                  <option value="">Todos</option>
-                  <option value="Activo">Activo</option>
-                  <option value="Pendiente">Pendiente</option>
-                </select>
-              </div>
-              <div class="flex items-end gap-2">
-                <button class="flex-1 bg-primary text-on-primary px-md py-2 rounded-lg font-label-md text-label-md hover:bg-primary/90 transition-colors"
-                        (click)="applyFilters()">Aplicar</button>
-                <button class="flex-1 border border-outline/20 px-md py-2 rounded-lg font-label-md text-label-md hover:bg-surface-container transition-colors"
-                        (click)="clearFilters()">Limpiar</button>
-              </div>
+        <!-- Toolbar / Filters -->
+        <div class="p-md border-b border-outline/10">
+          <h3 class="font-headline-sm text-headline-sm text-on-surface mb-md">Listado de Docentes</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-md">
+            <div>
+              <label class="font-label-sm text-label-sm text-on-surface-variant block mb-1">Buscar por nombre</label>
+              <input
+                type="text"
+                [(ngModel)]="filterNombre"
+                (ngModelChange)="applyFilters()"
+                placeholder="Escribe un nombre..."
+                class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg py-2 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all"
+              />
+            </div>
+            <div>
+              <label class="font-label-sm text-label-sm text-on-surface-variant block mb-1">Especialidad</label>
+              <select
+                [(ngModel)]="filterEspecialidad"
+                (ngModelChange)="applyFilters()"
+                class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg py-2 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all"
+              >
+                <option value="">Todas</option>
+                @for (e of especialidades(); track e) {
+                  <option [value]="e">{{ e }}</option>
+                }
+              </select>
+            </div>
+            <div>
+              <label class="font-label-sm text-label-sm text-on-surface-variant block mb-1">Estado</label>
+              <select
+                [(ngModel)]="filterEstado"
+                (ngModelChange)="applyFilters()"
+                class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg py-2 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all"
+              >
+                <option value="">Todos</option>
+                <option value="Activo">Activo</option>
+                <option value="Pendiente">Pendiente</option>
+              </select>
+            </div>
+            <div class="flex items-end">
+              <button
+                class="w-full border border-outline/20 px-md py-2 rounded-lg font-label-md text-label-md hover:bg-surface-container transition-colors"
+                (click)="clearFilters()"
+              >
+                Limpiar
+              </button>
             </div>
           </div>
-        }
+        </div>
 
         @if (loading()) {
           <!-- Skeleton Loading -->
@@ -171,7 +175,7 @@ const ROWS_PER_PAGE = 7;
                       </span>
                     </td>
                     <td class="px-md py-md text-right">
-                      <div class="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <div class="flex justify-end gap-1">
                         <button class="w-9 h-9 flex items-center justify-center rounded-lg text-primary hover:bg-primary/10 transition-colors" title="Editar" (click)="openEditModal(doc)">
                           <span class="material-symbols-outlined">edit</span>
                         </button>
@@ -271,12 +275,17 @@ const ROWS_PER_PAGE = 7;
             <span class="material-symbols-outlined">close</span>
           </button>
         </div>
-        <form class="p-md space-y-md" (ngSubmit)="onSubmit()">
+        <form class="p-md space-y-md" (ngSubmit)="onSubmit()" novalidate>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
             <div class="space-y-1">
-              <label class="font-label-sm text-label-sm text-on-surface-variant block">Nombre completo</label>
+              <label class="font-label-sm text-label-sm text-on-surface-variant block">Nombre completo <span class="text-error">*</span></label>
               <input type="text" [(ngModel)]="formNombre" name="nombre" required placeholder="Ej: Juan Pérez"
-                     class="w-full bg-surface-container-low border border-outline-variant rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all" />
+                     class="w-full bg-surface-container-low border rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all"
+                     [class.border-error]="formSubmitted && !formNombre.trim()"
+                     [class.border-outline-variant]="!(formSubmitted && !formNombre.trim())" />
+              @if (formSubmitted && !formNombre.trim()) {
+                <p class="font-label-sm text-label-sm text-error">El nombre es obligatorio.</p>
+              }
             </div>
           </div>
 
@@ -327,33 +336,58 @@ const ROWS_PER_PAGE = 7;
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
             <div class="space-y-1">
-              <label class="font-label-sm text-label-sm text-on-surface-variant block">Especialidad</label>
+              <label class="font-label-sm text-label-sm text-on-surface-variant block">Especialidad <span class="text-error">*</span></label>
               <input type="text" [(ngModel)]="formEspecialidad" name="especialidad" required placeholder="Ej: Matemáticas"
-                     class="w-full bg-surface-container-low border border-outline-variant rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all" />
+                     class="w-full bg-surface-container-low border rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all"
+                     [class.border-error]="formSubmitted && !formEspecialidad.trim()"
+                     [class.border-outline-variant]="!(formSubmitted && !formEspecialidad.trim())" />
+              @if (formSubmitted && !formEspecialidad.trim()) {
+                <p class="font-label-sm text-label-sm text-error">La especialidad es obligatoria.</p>
+              }
+            </div>
+            <div class="space-y-1 sm:col-span-2">
+              <label class="font-label-sm text-label-sm text-on-surface-variant block">Cursos <span class="text-error">*</span></label>
+              <div
+                class="w-full bg-surface-container-low border rounded-lg p-3 space-y-3 max-h-64 overflow-y-auto"
+                [class.border-error]="formSubmitted && !tieneCursos()"
+                [class.border-outline-variant]="!(formSubmitted && !tieneCursos())"
+              >
+                @for (grupo of cursosPorGrupo; track grupo[0]) {
+                  <div>
+                    <p class="font-label-sm text-label-sm text-primary font-bold mb-2">{{ grupo[0] }}</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      @for (curso of grupo[1]; track curso) {
+                        <label class="flex items-center gap-2 font-body-sm text-body-sm text-on-surface cursor-pointer">
+                          <input
+                            type="checkbox"
+                            [checked]="formCursos.includes(curso)"
+                            (change)="toggleCurso(curso, $any($event.target).checked)"
+                            class="accent-primary"
+                          />
+                          <span>{{ curso }}</span>
+                        </label>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+              @if (formSubmitted && !tieneCursos()) {
+                <p class="font-label-sm text-label-sm text-error">Selecciona al menos un curso.</p>
+              }
             </div>
             <div class="space-y-1">
-              <label class="font-label-sm text-label-sm text-on-surface-variant block">Cursos (separados por coma)</label>
-              <input type="text" [(ngModel)]="formCursos" name="cursos" placeholder="Ej: Álgebra, Trigonometría"
-                     class="w-full bg-surface-container-low border border-outline-variant rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all" />
-            </div>
-            <div class="space-y-1">
-              <label class="font-label-sm text-label-sm text-on-surface-variant block">Teléfono</label>
+              <label class="font-label-sm text-label-sm text-on-surface-variant block">Teléfono <span class="text-error">*</span></label>
               <input type="text" inputmode="numeric" maxlength="9" [(ngModel)]="formTelefono" name="telefono" placeholder="Ej: 987654321"
-                     class="w-full bg-surface-container-low border border-outline-variant rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all"
+                     class="w-full bg-surface-container-low border rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all"
+                     [class.border-error]="formSubmitted && telefonoInvalido(formTelefono)"
+                     [class.border-outline-variant]="!(formSubmitted && telefonoInvalido(formTelefono))"
                      (ngModelChange)="formTelefono = $event.replace(/\D/g, '')" />
+              @if (formSubmitted && telefonoInvalido(formTelefono)) {
+                <p class="font-label-sm text-label-sm text-error">Debe tener 9 dígitos.</p>
+              }
             </div>
             <div class="space-y-1">
-              <label class="font-label-sm text-label-sm text-on-surface-variant block">Especialización</label>
-              <input type="text" [(ngModel)]="formEspecializacion" name="especializacion" placeholder="Ej: Educación Secundaria"
-                     class="w-full bg-surface-container-low border border-outline-variant rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all" />
-            </div>
-            <div class="space-y-1">
-              <label class="font-label-sm text-label-sm text-on-surface-variant block">Fecha de Nacimiento</label>
-              <input type="date" [(ngModel)]="formFechaNacimiento" name="fechaNacimiento"
-                     class="w-full bg-surface-container-low border border-outline-variant rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all" />
-            </div>
-            <div class="space-y-1">
-              <label class="font-label-sm text-label-sm text-on-surface-variant block">Estado</label>
+              <label class="font-label-sm text-label-sm text-on-surface-variant block">Estado <span class="text-error">*</span></label>
               <select [(ngModel)]="formEstado" name="estado" required
                       class="w-full bg-surface-container-low border border-outline-variant rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all">
                 <option value="Activo">Activo</option>
@@ -363,8 +397,14 @@ const ROWS_PER_PAGE = 7;
           </div>
           <div class="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-sm border-t border-outline/10">
             <button type="button" class="border border-outline/20 px-md py-2.5 rounded-lg font-label-md text-label-md hover:bg-surface-container transition-colors" (click)="closeModal()">Cancelar</button>
-            <button type="submit" class="bg-primary text-on-primary px-md py-2.5 rounded-lg font-label-md text-label-md hover:bg-primary/90 transition-colors flex items-center justify-center gap-2">
-              <span class="material-symbols-outlined" style="font-size: 18px;">save</span> {{ editandoCodigo ? 'Guardar' : 'Registrar' }}
+            <button type="submit" [disabled]="saving()" class="bg-primary text-on-primary px-md py-2.5 rounded-lg font-label-md text-label-md hover:bg-primary/90 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+              @if (saving()) {
+                <span class="material-symbols-outlined animate-spin" style="font-size: 18px;">progress_activity</span>
+                Guardando...
+              } @else {
+                <span class="material-symbols-outlined" style="font-size: 18px;">save</span>
+                {{ editandoCodigo ? 'Guardar' : 'Registrar' }}
+              }
             </button>
           </div>
         </form>
@@ -404,13 +444,13 @@ export class DocentesComponent implements OnDestroy {
 
   formNombre = '';
   formEspecialidad = '';
-  formCursos = '';
+  formCursos: string[] = [];
   formEstado: 'Activo' | 'Pendiente' = 'Activo';
   formTelefono = '';
-  formEspecializacion = '';
-  formFechaNacimiento = '';
   editandoCodigo: string | null = null;
   showModal = signal(false);
+  formSubmitted = false;
+  readonly saving = signal(false);
   formCodigoPreview: string | null = null;
   formUsernamePreview: string | null = null;
   formFoto = signal<File | null>(null);
@@ -419,6 +459,15 @@ export class DocentesComponent implements OnDestroy {
 
   currentPage = signal(1);
   readonly especialidades = computed(() => this.service.getEspecialidades());
+  readonly cursosPorGrupo = Object.entries(CURSOS_POR_GRUPO);
+
+  toggleCurso(curso: string, checked: boolean): void {
+    if (checked) {
+      if (!this.formCursos.includes(curso)) this.formCursos = [...this.formCursos, curso];
+    } else {
+      this.formCursos = this.formCursos.filter((c) => c !== curso);
+    }
+  }
 
   readonly filtered = computed(() => {
     let list = this.service.docentes();
@@ -471,31 +520,31 @@ export class DocentesComponent implements OnDestroy {
   }
 
   openCreateModal(): void {
-    this.editandoCodigo = null; this.formNombre = ''; this.formEspecialidad = ''; this.formCursos = ''; this.formEstado = 'Activo';
-    this.formTelefono = ''; this.formEspecializacion = ''; this.formFechaNacimiento = '';
+    this.editandoCodigo = null; this.formNombre = ''; this.formEspecialidad = ''; this.formCursos = []; this.formEstado = 'Activo';
+    this.formTelefono = '';
     const preview = this.service.previewNextCodigo();
     this.formCodigoPreview = preview.codigo;
     this.formUsernamePreview = preview.docId;
     this.formFoto.set(null);
     this.formFotoPreview.set(null);
     this.formFotoUrl = '';
+    this.formSubmitted = false;
     this.showModal.set(true);
   }
 
   openEditModal(doc: Docente): void {
     this.editandoCodigo = doc.codigo;
     this.formNombre = doc.nombre; this.formEspecialidad = doc.especialidad;
-    this.formCursos = doc.cursos.join(', '); this.formEstado = doc.estado;
+    this.formCursos = [...(doc.cursos ?? [])]; this.formEstado = doc.estado;
     this.formTelefono = doc.telefono ?? '';
-    this.formEspecializacion = doc.especializacion ?? '';
-    this.formFechaNacimiento = doc.fechaNacimiento ?? '';
     this.formFoto.set(null);
     this.formFotoPreview.set(null);
     this.formFotoUrl = doc.foto ?? '';
+    this.formSubmitted = false;
     this.showModal.set(true);
   }
 
-  closeModal(): void { this.showModal.set(false); this.editandoCodigo = null; this.formCodigoPreview = null; this.formUsernamePreview = null; this.formNombre = ''; this.formEspecialidad = ''; this.formCursos = ''; this.formEstado = 'Activo'; this.formTelefono = ''; this.formEspecializacion = ''; this.formFechaNacimiento = ''; this.formFoto.set(null); this.formFotoPreview.set(null); this.formFotoUrl = ''; }
+  closeModal(): void { this.showModal.set(false); this.editandoCodigo = null; this.formCodigoPreview = null; this.formUsernamePreview = null; this.formNombre = ''; this.formEspecialidad = ''; this.formCursos = []; this.formEstado = 'Activo'; this.formTelefono = ''; this.formFoto.set(null); this.formFotoPreview.set(null); this.formFotoUrl = ''; this.formSubmitted = false; }
 
   formFotoError = signal('');
 
@@ -524,15 +573,29 @@ export class DocentesComponent implements OnDestroy {
     this.formFotoUrl = '';
   }
 
-  async onSubmit(): Promise<void> {
-    if (!this.formNombre || !this.formEspecialidad) return;
-    const cursos = this.formCursos.split(',').map(c => c.trim()).filter(c => c);
-    const confirmText = this.editandoCodigo ? 'Guardar cambios' : 'Registrar docente';
+  telefonoInvalido(tel: string): boolean {
+    return (tel || '').trim().length !== 9;
+  }
 
+  tieneCursos(): boolean {
+    return this.formCursos.length > 0;
+  }
+
+  async onSubmit(): Promise<void> {
+    this.formSubmitted = true;
+    const nombre = this.formNombre.trim();
+    const especialidad = this.formEspecialidad.trim();
+    const cursos = [...this.formCursos];
+    const telefono = (this.formTelefono || '').trim();
+
+    if (!nombre || !especialidad || cursos.length === 0) return;
+    if (this.telefonoInvalido(telefono)) return;
+
+    const confirmText = this.editandoCodigo ? 'Guardar cambios' : 'Registrar docente';
     const confirmed = await new Promise<boolean>((resolve) => {
       this.confirm.confirm({
         title: confirmText,
-        desc: this.editandoCodigo ? 'Se actualizarán los datos de este docente.' : `Se registrará a "${this.formNombre}" en la especialidad de ${this.formEspecialidad}.`,
+        desc: this.editandoCodigo ? 'Se actualizarán los datos de este docente.' : `Se registrará a "${nombre}" en la especialidad de ${especialidad}.`,
         icon: 'save', iconBg: 'bg-primary-container/20', iconColor: 'text-primary',
         confirmText: this.editandoCodigo ? 'Guardar' : 'Registrar',
         confirmClass: 'bg-primary text-on-primary hover:bg-primary/90',
@@ -540,14 +603,13 @@ export class DocentesComponent implements OnDestroy {
     });
     if (!confirmed) return;
 
+    this.saving.set(true);
     try {
-      // Subir foto si hay una nueva
       let fotoUrl = this.formFotoUrl;
       const fotoFile = this.formFoto();
       if (fotoFile) {
         const docId = this.editandoCodigo?.replace('#', '') ?? this.formUsernamePreview!;
         fotoUrl = await this.fotoService.subir(fotoFile, 'docentes', `${docId}.${fotoFile.name.split('.').pop()}`);
-        // Eliminar foto anterior si existe
         if (this.formFotoUrl) {
           await this.fotoService.eliminar(this.formFotoUrl).catch(() => {});
         }
@@ -555,16 +617,16 @@ export class DocentesComponent implements OnDestroy {
 
       if (this.editandoCodigo) {
         await this.service.actualizar(this.editandoCodigo, {
-          nombre: this.formNombre, especialidad: this.formEspecialidad, cursos, estado: this.formEstado,
-          telefono: this.formTelefono, especializacion: this.formEspecializacion, fechaNacimiento: this.formFechaNacimiento,
+          nombre, especialidad, cursos, estado: this.formEstado,
+          telefono,
           foto: fotoUrl,
         });
         this.toast.show('Docente actualizado correctamente', 'success');
         this.closeModal();
       } else {
         const codigo = await this.service.crear({
-          nombre: this.formNombre, especialidad: this.formEspecialidad, cursos, estado: this.formEstado,
-          telefono: this.formTelefono, especializacion: this.formEspecializacion, fechaNacimiento: this.formFechaNacimiento,
+          nombre, especialidad, cursos, estado: this.formEstado,
+          telefono,
           foto: fotoUrl,
         });
         const user = codigo.replace('#', '');
@@ -574,6 +636,8 @@ export class DocentesComponent implements OnDestroy {
     } catch (err) {
       console.error('Error al guardar docente:', err);
       this.toast.show('Error al guardar. Intente de nuevo.', 'error');
+    } finally {
+      this.saving.set(false);
     }
   }
 

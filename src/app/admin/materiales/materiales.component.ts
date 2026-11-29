@@ -8,6 +8,7 @@ import { ModalComponent } from '../../shared/components/modal/modal.component';
 import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
 import { ConfirmService } from '../../shared/components/confirm/confirm.service';
 import { ToastService } from '../../shared/components/toast/toast.service';
+import { CURSOS_TODOS } from '../../shared/services/mock-data.service';
 
 const ITEMS_PER_PAGE = 6;
 
@@ -242,13 +243,8 @@ export class MaterialesComponent implements OnDestroy {
   readonly maxSizeMb = MAX_SIZE_MB;
   readonly acceptedMimeTypes = ACCEPTED_TYPES.join(',');
 
-  // Cursos disponibles para el select (combinación de BD + opciones base)
-  readonly allCursosOptions = [
-    'Álgebra', 'Trigonometría', 'Geometría', 'Razonamiento Matemático',
-    'Física', 'Química', 'Biología', 'Lenguaje', 'Literatura',
-    'Historia', 'Historia del Perú', 'Historia Universal',
-    'Anatomía', 'Farmacología', 'Administración', 'Economía',
-  ];
+  // Cursos disponibles para el select
+  readonly allCursosOptions = [...CURSOS_TODOS];
 
   filterCurso = '';
   filterTipo = '';
