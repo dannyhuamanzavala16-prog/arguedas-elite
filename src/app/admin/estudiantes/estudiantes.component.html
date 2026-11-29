@@ -295,7 +295,7 @@
       </button>
     </div>
 
-    <form class="p-md space-y-md" #form="ngForm" (ngSubmit)="onSubmit()">
+    <form class="p-md space-y-md" #form="ngForm" (ngSubmit)="onSubmit()" novalidate>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
         <div class="space-y-1">
           <label class="font-label-sm text-label-sm text-on-surface-variant block">Nombre completo <span class="text-error">*</span></label>
@@ -305,21 +305,25 @@
             name="nombre"
             required
             placeholder="Ej: María García"
-            class="w-full bg-surface-container-low border border-outline-variant rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all"
+            class="w-full bg-surface-container-low border rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all"
+            [class.border-error]="formSubmitted && !formNombre.trim()"
+            [class.border-outline-variant]="!(formSubmitted && !formNombre.trim())"
           />
-          <p class="font-label-sm text-label-sm text-on-surface-variant">Obligatorio</p>
+          @if (formSubmitted && !formNombre.trim()) {
+            <p class="font-label-sm text-label-sm text-error">El nombre es obligatorio.</p>
+          }
         </div>
         <div class="space-y-1">
           <label class="font-label-sm text-label-sm text-on-surface-variant block">Ciclo</label>
           <select
             [(ngModel)]="formCiclo"
             name="ciclo"
-            required
             (change)="actualizarPreview()"
             class="w-full bg-surface-container-low border border-outline-variant rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all"
           >
-            <option value="I">Ciclo I — AEI</option>
-            <option value="II">Ciclo II — AEII</option>
+            @for (c of ciclos; track c) {
+              <option [value]="c">{{ c }}</option>
+            }
           </select>
         </div>
       </div>
@@ -360,13 +364,13 @@
           }
           <input id="estFotoInput" type="file" class="hidden" accept="image/jpeg,image/png,image/gif,image/webp"
                  (change)="onFotoChange($event)" />
-          @if (formFotoError()) {
-            <p class="font-label-sm text-label-sm text-error flex items-center gap-1 mt-1">
-              <span class="material-symbols-outlined" style="font-size:16px">error</span>
-              {{ formFotoError() }}
-            </p>
-          }
         </div>
+        @if (formFotoError()) {
+          <p class="font-label-sm text-label-sm text-error flex items-center gap-1 mt-1">
+            <span class="material-symbols-outlined" style="font-size:16px">error</span>
+            {{ formFotoError() }}
+          </p>
+        }
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
@@ -376,32 +380,41 @@
             [(ngModel)]="formSalon"
             name="salon"
             required
-            class="w-full bg-surface-container-low border border-outline-variant rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all"
+            class="w-full bg-surface-container-low border rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all"
+            [class.border-error]="formSubmitted && !formSalon"
+            [class.border-outline-variant]="!(formSubmitted && !formSalon)"
           >
             <option value="">Seleccionar...</option>
             @for (g of grupos; track g) {
               <option [value]="g">{{ g }}</option>
             }
           </select>
-          <p class="font-label-sm text-label-sm text-on-surface-variant">Obligatorio</p>
+          @if (formSubmitted && !formSalon) {
+            <p class="font-label-sm text-label-sm text-error">Selecciona un grupo.</p>
+          }
         </div>
         <div class="space-y-1">
           <label class="font-label-sm text-label-sm text-on-surface-variant block">Carrera <span class="text-error">*</span></label>
           <select
             [(ngModel)]="formCarrera"
+            (ngModelChange)="onCarreraChange($event)"
             name="carrera"
             required
-            class="w-full bg-surface-container-low border border-outline-variant rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all"
+            class="w-full bg-surface-container-low border rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all"
+            [class.border-error]="formSubmitted && !formCarrera"
+            [class.border-outline-variant]="!(formSubmitted && !formCarrera)"
           >
             <option value="">Seleccionar...</option>
             @for (c of carreras(); track c) {
               <option [value]="c">{{ c }}</option>
             }
           </select>
-          <p class="font-label-sm text-label-sm text-on-surface-variant">Obligatorio</p>
+          @if (formSubmitted && !formCarrera) {
+            <p class="font-label-sm text-label-sm text-error">Selecciona una carrera.</p>
+          }
         </div>
         <div class="space-y-1">
-          <label class="font-label-sm text-label-sm text-on-surface-variant block">Teléfono del estudiante</label>
+          <label class="font-label-sm text-label-sm text-on-surface-variant block">Teléfono del estudiante <span class="text-error">*</span></label>
           <input
             type="text"
             inputmode="numeric"
@@ -411,12 +424,17 @@
             name="telefono"
             placeholder="Ej: 987654321"
             title="9 dígitos numéricos"
-            class="w-full bg-surface-container-low border border-outline-variant rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all"
+            class="w-full bg-surface-container-low border rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all"
+            [class.border-error]="formSubmitted && telefonoInvalido(formTelefono)"
+            [class.border-outline-variant]="!(formSubmitted && telefonoInvalido(formTelefono))"
             (ngModelChange)="formTelefono = $event.replace(/\D/g, '')"
           />
+          @if (formSubmitted && telefonoInvalido(formTelefono)) {
+            <p class="font-label-sm text-label-sm text-error">Debe tener 9 dígitos.</p>
+          }
         </div>
         <div class="space-y-1">
-          <label class="font-label-sm text-label-sm text-on-surface-variant block">Teléfono del apoderado</label>
+          <label class="font-label-sm text-label-sm text-on-surface-variant block">Teléfono del apoderado <span class="text-error">*</span></label>
           <input
             type="text"
             inputmode="numeric"
@@ -426,9 +444,14 @@
             name="telefonoApoderado"
             placeholder="Ej: 987654322"
             title="9 dígitos numéricos"
-            class="w-full bg-surface-container-low border border-outline-variant rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all"
+            class="w-full bg-surface-container-low border rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all"
+            [class.border-error]="formSubmitted && telefonoInvalido(formTelefonoApoderado)"
+            [class.border-outline-variant]="!(formSubmitted && telefonoInvalido(formTelefonoApoderado))"
             (ngModelChange)="formTelefonoApoderado = $event.replace(/\D/g, '')"
           />
+          @if (formSubmitted && telefonoInvalido(formTelefonoApoderado)) {
+            <p class="font-label-sm text-label-sm text-error">Debe tener 9 dígitos.</p>
+          }
         </div>
         <div class="space-y-1">
           <label class="font-label-sm text-label-sm text-on-surface-variant block">Estado <span class="text-error">*</span></label>
@@ -441,9 +464,31 @@
             <option value="Activo">Activo</option>
             <option value="Pendiente">Pendiente</option>
           </select>
-          <p class="font-label-sm text-label-sm text-on-surface-variant">Obligatorio</p>
         </div>
       </div>
+
+      <div class="space-y-1">
+        <label class="font-label-sm text-label-sm text-on-surface-variant block">Cursos que llevará <span class="text-error">*</span></label>
+        <div
+          class="w-full min-h-[52px] bg-surface-container-low border rounded-lg py-2.5 px-3"
+          [class.border-error]="formSubmitted && formCursos.length === 0"
+          [class.border-outline-variant]="!(formSubmitted && formCursos.length === 0)"
+        >
+          @if (formCursos.length > 0) {
+            <div class="flex flex-wrap gap-2">
+              @for (curso of formCursos; track curso) {
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-primary/10 text-primary font-label-sm text-label-sm">{{ curso }}</span>
+              }
+            </div>
+          } @else {
+            <p class="font-body-md text-body-md text-on-surface-variant">Selecciona una carrera para ver los cursos.</p>
+          }
+        </div>
+        @if (formSubmitted && formCursos.length === 0) {
+          <p class="font-label-sm text-label-sm text-error">Selecciona una carrera para asignar los cursos.</p>
+        }
+      </div>
+
       <div class="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-sm border-t border-outline/10">
         <button
           type="button"
@@ -454,7 +499,7 @@
         </button>
         <button
           type="submit"
-          [disabled]="saving() || !formNombre.trim() || !formSalon || !formCarrera"
+          [disabled]="saving()"
           class="bg-primary text-on-primary px-md py-2.5 rounded-lg font-label-md text-label-md hover:bg-primary/90 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           @if (saving()) {

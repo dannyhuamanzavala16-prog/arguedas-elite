@@ -1,9 +1,11 @@
 import { Component, computed, inject, signal, OnDestroy } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { combineLatest, Subscription } from 'rxjs';
 import { take } from 'rxjs/operators';
 import { EstudiantesService } from '../services/estudiantes.service';
 import { DocentesService } from '../services/docentes.service';
 import { MaterialesService } from '../services/materiales.service';
+import { HorariosService } from '../services/horarios.service';
 
 function timeAgo(isoOrDate: string): string {
   const date = new Date(isoOrDate);
@@ -23,6 +25,7 @@ function timeAgo(isoOrDate: string): string {
 @Component({
   selector: 'app-admin-dashboard',
   standalone: true,
+  imports: [RouterLink],
   template: `
     <div class="p-md md:p-xl space-y-xl">
       <div>
@@ -32,8 +35,8 @@ function timeAgo(isoOrDate: string): string {
 
       <!-- Statistics Cards -->
       @if (loading()) {
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter animate-pulse">
-          @for (i of [1, 2, 3]; track i) {
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter animate-pulse">
+          @for (i of [1, 2, 3, 4]; track i) {
             <div class="bg-surface-container-lowest p-md rounded-xl border border-outline-variant shadow-sm h-32 flex flex-col justify-between">
               <div class="w-10 h-10 rounded-lg bg-on-surface/10"></div>
               <div class="space-y-2">
@@ -44,7 +47,7 @@ function timeAgo(isoOrDate: string): string {
           }
         </div>
       } @else {
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter">
           <div class="bg-surface-container-lowest p-md rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-shadow">
             <div class="w-10 h-10 rounded-lg bg-primary-container/10 flex items-center justify-center text-primary mb-sm">
               <span class="material-symbols-outlined">school</span>
@@ -67,6 +70,18 @@ function timeAgo(isoOrDate: string): string {
             </div>
             <h3 class="text-on-surface-variant text-label-md mb-xs">Materiales Subidos</h3>
             <p class="text-headline-sm font-bold text-on-surface">{{ totalMateriales() }}</p>
+          </div>
+
+          <div class="bg-surface-container-lowest p-md rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-shadow">
+            <div class="w-10 h-10 rounded-lg bg-tertiary-container/20 flex items-center justify-center text-tertiary mb-sm">
+              <span class="material-symbols-outlined">calendar_month</span>
+            </div>
+            <h3 class="text-on-surface-variant text-label-md mb-xs">Horarios Registrados</h3>
+            <p class="text-headline-sm font-bold text-on-surface">{{ totalHorarios() }}</p>
+            <a routerLink="/administrador/horarios" class="text-primary text-label-sm mt-xs inline-flex items-center gap-1 hover:underline">
+              Ver horarios
+              <span class="material-symbols-outlined" style="font-size: 16px;">arrow_forward</span>
+            </a>
           </div>
         </div>
       }
@@ -120,10 +135,12 @@ export class AdminDashboardComponent implements OnDestroy {
   private readonly estudiantesService = inject(EstudiantesService);
   private readonly docentesService = inject(DocentesService);
   private readonly materialesService = inject(MaterialesService);
+  private readonly horariosService = inject(HorariosService);
 
   protected readonly totalEstudiantes = computed(() => this.estudiantesService.estudiantes().length);
   protected readonly totalDocentes = computed(() => this.docentesService.docentes().length);
   protected readonly totalMateriales = computed(() => this.materialesService.materiales().length);
+  protected readonly totalHorarios = computed(() => this.horariosService.horarios().length);
 
   protected readonly loading = signal(true);
   private readonly initSub: Subscription;
@@ -132,7 +149,8 @@ export class AdminDashboardComponent implements OnDestroy {
     this.initSub = combineLatest([
       this.estudiantesService.getAll(),
       this.docentesService.getAll(),
-      this.materialesService.getAll()
+      this.materialesService.getAll(),
+      this.horariosService.getAll(),
     ]).pipe(take(1)).subscribe({
       next: () => {
         this.loading.set(false);

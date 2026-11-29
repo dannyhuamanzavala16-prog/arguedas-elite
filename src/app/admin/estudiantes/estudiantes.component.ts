@@ -7,7 +7,7 @@ import { PaginationComponent } from '../../shared/components/pagination/paginati
 import { ConfirmService } from '../../shared/components/confirm/confirm.service';
 import { ToastService } from '../../shared/components/toast/toast.service';
 import { FotoService } from '../../shared/services/foto.service';
-import { ASISTENCIA_GRUPOS } from '../../shared/services/mock-data.service';
+import { ASISTENCIA_GRUPOS, CARRERAS, getCursosPorCarrera } from '../../shared/services/mock-data.service';
 
 const AVATAR_COLORS = [
   'bg-primary-fixed',
@@ -43,14 +43,16 @@ export class EstudiantesComponent {
 
   // Form
   formNombre = '';
-  formCiclo: 'I' | 'II' = 'I';
+  formCiclo = this.cicloActual();
   formTelefono = '';
   formTelefonoApoderado = '';
   formSalon = '';
   formCarrera = '';
+  formCursos: string[] = [];
   formEstado: 'Activo' | 'Pendiente' = 'Activo';
   editandoCodigo: string | null = null;
   showModal = signal(false);
+  formSubmitted = false;
   /** Vista previa del código que se generará al registrar */
   formCodigoPreview: string | null = null;
   formUsernamePreview: string | null = null;
@@ -62,8 +64,33 @@ export class EstudiantesComponent {
   // Pagination
   currentPage = signal(1);
 
-  readonly carreras = computed(() => this.service.getCarreras());
+  readonly carreras = computed(() => [...CARRERAS]);
   readonly grupos = [...ASISTENCIA_GRUPOS];
+  readonly ciclos = this.generarCiclos();
+
+  private generarCiclos(): string[] {
+    const ciclos: string[] = [];
+    const now = new Date();
+    const yearActual = now.getFullYear();
+    const semestreActual = now.getMonth() >= 6 ? 2 : 1;
+    for (let year = 2023; year <= yearActual; year++) {
+      const maxSem = year === yearActual ? semestreActual : 2;
+      for (let sem = 1; sem <= maxSem; sem++) {
+        ciclos.push(`${year}-${sem}`);
+      }
+    }
+    return ciclos;
+  }
+
+  private cicloActual(): string {
+    const now = new Date();
+    const sem = now.getMonth() >= 6 ? 2 : 1;
+    return `${now.getFullYear()}-${sem}`;
+  }
+
+  private cicloTipo(ciclo: string): 'I' | 'II' {
+    return ciclo.endsWith('-2') ? 'II' : 'I';
+  }
 
   readonly filtered = computed(() => {
     let list = this.service.estudiantes();
@@ -124,24 +151,31 @@ export class EstudiantesComponent {
   openCreateModal(): void {
     this.editandoCodigo = null;
     this.formNombre = '';
-    this.formCiclo = 'I';
+    this.formCiclo = this.cicloActual();
     this.formTelefono = '';
     this.formTelefonoApoderado = '';
     this.formSalon = '';
     this.formCarrera = '';
+    this.formCursos = [];
     this.formEstado = 'Activo';
     this.formFoto.set(null);
     this.formFotoPreview.set(null);
     this.formFotoUrl = '';
+    this.formSubmitted = false;
     this.actualizarPreview();
     this.showModal.set(true);
   }
 
   /** Refresca la vista previa del código según el ciclo seleccionado */
   actualizarPreview(): void {
-    const preview = this.service.previewNextCodigo(this.formCiclo);
+    const preview = this.service.previewNextCodigo(this.cicloTipo(this.formCiclo));
     this.formCodigoPreview = preview.codigo;
     this.formUsernamePreview = preview.docId;
+  }
+
+  onCarreraChange(carrera: string): void {
+    this.formCarrera = carrera;
+    this.formCursos = getCursosPorCarrera(carrera);
   }
 
   openEditModal(est: Estudiante): void {
@@ -149,22 +183,26 @@ export class EstudiantesComponent {
     this.formNombre = est.nombre;
     this.formSalon = est.salon;
     this.formCarrera = est.carrera;
+    this.formCursos = est.cursos?.length ? [...est.cursos] : getCursosPorCarrera(est.carrera);
     this.formEstado = est.estado;
     this.formFoto.set(null);
     this.formFotoPreview.set(null);
     this.formFotoUrl = est.foto ?? '';
+    this.formSubmitted = false;
     this.showModal.set(true);
   }
 
   closeModal(): void {
     this.showModal.set(false);
     this.editandoCodigo = null;
-    this.formCiclo = 'I';
+    this.formCiclo = this.cicloActual();
     this.formCodigoPreview = null;
     this.formUsernamePreview = null;
     this.formFoto.set(null);
     this.formFotoPreview.set(null);
     this.formFotoUrl = '';
+    this.formCursos = [];
+    this.formSubmitted = false;
   }
 
   formFotoError = signal('');
@@ -194,38 +232,19 @@ export class EstudiantesComponent {
     this.formFotoUrl = '';
   }
 
+  telefonoInvalido(tel: string): boolean {
+    return (tel || '').trim().length !== 9;
+  }
+
   async onSubmit(): Promise<void> {
+    this.formSubmitted = true;
     const nombre = this.formNombre.trim();
-    if (!nombre) {
-      this.toast.show('El nombre es obligatorio.', 'error');
-      return;
-    }
-    if (!this.formSalon) {
-      this.toast.show('Selecciona un grupo.', 'error');
-      return;
-    }
-    if (!this.formCarrera) {
-      this.toast.show('Selecciona una carrera.', 'error');
-      return;
-    }
-    if (!this.grupos.includes(this.formSalon)) {
-      this.toast.show('El grupo seleccionado no es válido.', 'error');
-      return;
-    }
-    if (!this.carreras().includes(this.formCarrera)) {
-      this.toast.show('La carrera seleccionada no es válida.', 'error');
-      return;
-    }
     const telEst = (this.formTelefono || '').trim();
     const telApo = (this.formTelefonoApoderado || '').trim();
-    if (telEst && telEst.length !== 9) {
-      this.toast.show('El teléfono del estudiante debe tener 9 dígitos.', 'error');
-      return;
-    }
-    if (telApo && telApo.length !== 9) {
-      this.toast.show('El teléfono del apoderado debe tener 9 dígitos.', 'error');
-      return;
-    }
+
+    if (!nombre || !this.formSalon || !this.formCarrera || this.formCursos.length === 0) return;
+    if (!this.grupos.includes(this.formSalon) || !this.carreras().includes(this.formCarrera)) return;
+    if (this.telefonoInvalido(telEst) || this.telefonoInvalido(telApo)) return;
 
     const confirmText = this.editandoCodigo ? 'Guardar cambios' : 'Registrar estudiante';
 
@@ -275,6 +294,7 @@ export class EstudiantesComponent {
           telefonoApoderado: telApo,
           salon: this.formSalon,
           carrera: this.formCarrera,
+          cursos: [...this.formCursos],
           estado: this.formEstado,
           foto: fotoUrl,
         });
@@ -287,9 +307,10 @@ export class EstudiantesComponent {
           telefonoApoderado: telApo,
           salon: this.formSalon,
           carrera: this.formCarrera,
+          cursos: [...this.formCursos],
           estado: this.formEstado,
           foto: fotoUrl,
-        }, this.formCiclo);
+        }, this.cicloTipo(this.formCiclo));
         const user = codigo.replace('#', '');
         this.toast.show(
           `✅ Estudiante registrado — Código: ${codigo} | Usuario y clave: ${user}`,

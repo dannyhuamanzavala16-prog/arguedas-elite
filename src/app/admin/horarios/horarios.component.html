@@ -202,7 +202,18 @@
           <p><span class="font-label-md text-on-surface-variant">Docente:</span> {{ detalleGrupo.docenteNombre }} ({{ detalleGrupo.docenteCodigo }})</p>
         </div>
         <div>
-          <p class="font-label-md text-on-surface-variant mb-2">Horarios:</p>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <p class="font-label-md text-on-surface-variant">Horarios:</p>
+            <button
+              type="button"
+              class="text-primary text-sm font-label-md hover:underline flex items-center gap-1"
+              (click)="iniciarNuevoHorario()"
+              [disabled]="agregandoNuevo"
+            >
+              <span class="material-symbols-outlined" style="font-size:18px">add</span>
+              Agregar horario
+            </button>
+          </div>
           <div class="overflow-x-auto sm:overflow-x-visible">
             <table class="w-full text-left border border-outline-variant rounded-lg overflow-hidden min-w-[720px] sm:min-w-0">
               <thead class="bg-surface-container-low">
@@ -264,6 +275,44 @@
                         <button class="text-error text-sm hover:underline" (click)="confirmDelete(item); cerrarDetalle()">Eliminar</button>
                       </td>
                     }
+                  </tr>
+                }
+                @if (agregandoNuevo) {
+                  <tr class="bg-surface-container-low/40">
+                    <td class="px-3 py-2">
+                      <select [(ngModel)]="nuevoDia" name="nuevoDia" class="border border-outline-variant rounded px-2 py-1 text-body-sm w-full">
+                        @for (d of dias; track d) { <option [value]="d">{{ d }}</option> }
+                      </select>
+                    </td>
+                    <td class="px-3 py-2">
+                      <div class="flex gap-1 items-center">
+                        <input type="time" [(ngModel)]="nuevoHoraInicio" name="nuevoHoraInicio" class="border border-outline-variant rounded px-1 py-1 text-body-sm w-24" />
+                        <span>-</span>
+                        <input type="time" [(ngModel)]="nuevoHoraFin" name="nuevoHoraFin" class="border border-outline-variant rounded px-1 py-1 text-body-sm w-24" />
+                      </div>
+                    </td>
+                    <td class="px-3 py-2">
+                      <select [(ngModel)]="nuevoCurso" name="nuevoCurso" class="border border-outline-variant rounded px-2 py-1 text-body-sm w-full">
+                        <option value="">Elige un curso...</option>
+                        @for (c of cursosTodos; track c) { <option [value]="c">{{ c }}</option> }
+                      </select>
+                    </td>
+                    <td class="px-3 py-2">
+                      <select [(ngModel)]="nuevoGrupo" name="nuevoGrupo" class="border border-outline-variant rounded px-2 py-1 text-body-sm w-full">
+                        <option value="">Seleccionar...</option>
+                        @for (g of grupos; track g) { <option [value]="g">{{ g }}</option> }
+                      </select>
+                    </td>
+                    <td class="px-3 py-2">
+                      <select [(ngModel)]="nuevoAula" name="nuevoAula" class="border border-outline-variant rounded px-2 py-1 text-body-sm w-full">
+                        <option value="">Seleccionar...</option>
+                        @for (a of aulas; track a) { <option [value]="a">{{ a }}</option> }
+                      </select>
+                    </td>
+                    <td class="px-3 py-2 text-right whitespace-nowrap">
+                      <button class="text-primary text-sm hover:underline mr-2" (click)="guardarNuevoHorario()">Guardar</button>
+                      <button class="text-on-surface-variant text-sm hover:underline" (click)="cancelarNuevoHorario()">Cancelar</button>
+                    </td>
                   </tr>
                 }
               </tbody>

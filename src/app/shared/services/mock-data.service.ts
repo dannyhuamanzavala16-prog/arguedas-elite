@@ -89,13 +89,16 @@ export const ESTUDIANTES_MOCK: Estudiante[] = [
 ];
 
 export const CARRERAS: string[] = [
-  'Ingeniería de Sistemas',
-  'Medicina Humana',
-  'Arquitectura',
-  'Derecho',
-  'Psicología',
+  'Ingeniería Ambiental',
   'Ingeniería Civil',
-  'Administración',
+  'Ingeniería de Sistemas',
+  'Ingeniería Agroindustrial',
+  'Matemáticas y Estadística Aplicadas',
+  'Psicología',
+  'Enfermería',
+  'Contabilidad',
+  'Administración de Empresas',
+  'Educación Primaria Intercultural Bilingüe',
 ];
 
 // ─── ADMIN: DOCENTES ───
@@ -171,6 +174,24 @@ export const CURSOS_POR_GRUPO: Record<string, string[]> = {
     'Geografía',
   ],
 };
+
+export const GRUPO_POR_CARRERA: Record<string, 'Grupo A' | 'Grupo B' | 'Grupo C'> = {
+  'Ingeniería Ambiental': 'Grupo A',
+  'Ingeniería Civil': 'Grupo A',
+  'Ingeniería de Sistemas': 'Grupo A',
+  'Ingeniería Agroindustrial': 'Grupo A',
+  'Matemáticas y Estadística Aplicadas': 'Grupo A',
+  'Psicología': 'Grupo B',
+  'Enfermería': 'Grupo B',
+  'Contabilidad': 'Grupo C',
+  'Administración de Empresas': 'Grupo C',
+  'Educación Primaria Intercultural Bilingüe': 'Grupo C',
+};
+
+export function getCursosPorCarrera(carrera: string): string[] {
+  const grupo = GRUPO_POR_CARRERA[carrera];
+  return grupo ? [...(CURSOS_POR_GRUPO[grupo] ?? [])] : [];
+}
 
 export const CURSOS_TODOS = [
   ...new Set([

@@ -45,6 +45,14 @@ export class AdminHorariosComponent {
   editGrupo = '';
   editAula = '';
 
+  agregandoNuevo = false;
+  nuevoDia: Horario['diaSemana'] = 'Lunes';
+  nuevoHoraInicio = '08:00';
+  nuevoHoraFin = '10:00';
+  nuevoCurso = '';
+  nuevoGrupo = '';
+  nuevoAula = '';
+
   readonly horariosAgrupados = computed(() => {
     const list = this.savingSnapshot() ?? this.horarios();
     const map = new Map<string, { docenteCodigo: string; docenteNombre: string; curso: string; grupo: string; aula?: string; items: Horario[] }>();
@@ -132,9 +140,11 @@ export class AdminHorariosComponent {
     this.showDetalle = false;
     this.detalleGrupo = null;
     this.editandoItemId = null;
+    this.agregandoNuevo = false;
   }
 
   iniciarEdicionItem(item: Horario): void {
+    this.agregandoNuevo = false;
     this.editandoItemId = item.id ?? null;
     this.editDia = item.diaSemana;
     this.editHoraInicio = item.horaInicio;
@@ -146,6 +156,55 @@ export class AdminHorariosComponent {
 
   cancelarEdicionItem(): void {
     this.editandoItemId = null;
+  }
+
+  iniciarNuevoHorario(): void {
+    if (!this.detalleGrupo) return;
+    this.editandoItemId = null;
+    this.agregandoNuevo = true;
+    this.nuevoDia = 'Lunes';
+    this.nuevoHoraInicio = '08:00';
+    this.nuevoHoraFin = '10:00';
+    this.nuevoCurso = this.detalleGrupo.curso;
+    this.nuevoGrupo = this.detalleGrupo.grupo;
+    this.nuevoAula = this.detalleGrupo.aula ?? '';
+  }
+
+  cancelarNuevoHorario(): void {
+    this.agregandoNuevo = false;
+  }
+
+  async guardarNuevoHorario(): Promise<void> {
+    if (!this.detalleGrupo) return;
+    if (!this.nuevoDia || !this.nuevoHoraInicio || !this.nuevoHoraFin || !this.nuevoCurso.trim() || !this.nuevoGrupo.trim() || !this.nuevoAula.trim()) {
+      this.toast.show('Completa todos los campos del nuevo horario.', 'error');
+      return;
+    }
+    try {
+      const data: Omit<Horario, 'id'> = {
+        docenteCodigo: this.detalleGrupo.docenteCodigo,
+        docenteNombre: this.detalleGrupo.docenteNombre,
+        curso: this.nuevoCurso.trim(),
+        grupo: this.nuevoGrupo.trim(),
+        aula: this.nuevoAula.trim(),
+        diaSemana: this.nuevoDia,
+        horaInicio: this.nuevoHoraInicio,
+        horaFin: this.nuevoHoraFin,
+      };
+      const id = await this.service.crear(data);
+      this.toast.show('Horario agregado.', 'success');
+      this.agregandoNuevo = false;
+      const nuevo: Horario = { id, ...data };
+      const mismaAgrupacion =
+        nuevo.curso === this.detalleGrupo.curso &&
+        nuevo.grupo === this.detalleGrupo.grupo &&
+        (nuevo.aula || '') === (this.detalleGrupo.aula || '');
+      if (mismaAgrupacion) {
+        this.detalleGrupo = { ...this.detalleGrupo, items: [...this.detalleGrupo.items, nuevo] };
+      }
+    } catch (e) {
+      this.toast.show('Error al agregar horario.', 'error');
+    }
   }
 
   async guardarEdicionItem(item: Horario): Promise<void> {
