@@ -138,6 +138,48 @@ export const ASISTENCIA_ESTUDIANTES: EstudianteAsistencia[] = [
 export const ASISTENCIA_CURSOS = ['Cálculo Diferencial e Integral', 'Álgebra Lineal', 'Física Mecánica', 'Química General'];
 export const ASISTENCIA_GRUPOS = ['Grupo A', 'Grupo B', 'Grupo C'];
 
+export const CURSOS_POR_GRUPO: Record<string, string[]> = {
+  'Grupo A': [
+    'Álgebra',
+    'Aritmética',
+    'Razonamiento Matemático',
+    'Competencia Lingüística',
+    'Historia',
+    'Física',
+    'Química',
+    'Geometría',
+    'Trigonometría',
+  ],
+  'Grupo B': [
+    'Álgebra',
+    'Aritmética',
+    'Razonamiento Matemático',
+    'Competencia Lingüística',
+    'Historia',
+    'Biología',
+    'Química',
+    'Filosofía',
+  ],
+  'Grupo C': [
+    'Álgebra',
+    'Aritmética',
+    'Razonamiento Matemático',
+    'Competencia Lingüística',
+    'Historia',
+    'Filosofía',
+    'Economía',
+    'Geografía',
+  ],
+};
+
+export const CURSOS_TODOS = [
+  ...new Set([
+    ...CURSOS_POR_GRUPO['Grupo A'],
+    ...CURSOS_POR_GRUPO['Grupo B'],
+    ...CURSOS_POR_GRUPO['Grupo C'],
+  ]),
+];
+
 // ─── DOCENTE: MATERIALES ───
 
 export const MATERIALES_DOCENTE_MOCK: MaterialDocente[] = [
