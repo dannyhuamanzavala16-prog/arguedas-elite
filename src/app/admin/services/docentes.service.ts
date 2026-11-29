@@ -1,14 +1,13 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { Auth, createUserWithEmailAndPassword } from '@angular/fire/auth';
-import { collection, doc, getDocs, query, setDoc, updateDoc, where } from '@angular/fire/firestore';
+import { initializeApp, deleteApp, getApp } from 'firebase/app';
+import { getAuth, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
+import { collection, deleteDoc, doc, getDocs, query, setDoc, updateDoc, where } from '@angular/fire/firestore';
 import { Docente } from '../../shared/models/docente.model';
 import { FirestoreCollectionService } from '../../shared/services/firestore.service';
 
 @Injectable({ providedIn: 'root' })
 export class DocentesService extends FirestoreCollectionService<Docente> {
-  private readonly auth = inject(Auth);
-
   readonly docentes = toSignal(this.getAll(), { initialValue: [] as Docente[] });
 
   constructor() {
@@ -37,9 +36,26 @@ export class DocentesService extends FirestoreCollectionService<Docente> {
   }
 
   /**
+   * Crea un usuario en Firebase Auth usando una app secundaria para no
+   * reemplazar la sesión del admin actual.
+   */
+  private async crearUsuarioAuth(email: string, password: string): Promise<string> {
+    const secondaryName = `secondary-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const secondaryApp = initializeApp(getApp().options, secondaryName);
+    try {
+      const secondaryAuth = getAuth(secondaryApp);
+      const cred = await createUserWithEmailAndPassword(secondaryAuth, email, password);
+      await signOut(secondaryAuth);
+      return cred.user.uid;
+    } finally {
+      await deleteApp(secondaryApp);
+    }
+  }
+
+  /**
    * Registra un docente:
    * 1. Genera código correlativo (ej: #DOC001)
-   * 2. Crea cuenta en Firebase Auth con email = {código}@arguedas.edu.pe
+   * 2. Crea cuenta en Firebase Auth con app secundaria (no afecta sesión admin)
    * 3. Crea documento en usuarios/{uid} con rol 'docente'
    * 4. Crea documento en docentes/{docId}
    *
@@ -69,9 +85,9 @@ export class DocentesService extends FirestoreCollectionService<Docente> {
       const email = `${docId}@arguedas.edu.pe`;
 
       try {
-        const userCred = await createUserWithEmailAndPassword(this.auth, email, docId);
+        const uid = await this.crearUsuarioAuth(email, docId);
 
-        await setDoc(doc(this.firestore, 'usuarios', userCred.user.uid), {
+        await setDoc(doc(this.firestore, 'usuarios', uid), {
           username: docId,
           role: 'docente' as const,
           nombre: data.nombre,
@@ -128,7 +144,13 @@ export class DocentesService extends FirestoreCollectionService<Docente> {
   }
 
   async eliminar(codigo: string): Promise<void> {
-    await this.delete(codigo.replace('#', ''));
+    const docId = codigo.replace('#', '');
+    await this.delete(docId);
+
+    // Elimina el perfil en usuarios. La cuenta de Firebase Auth requiere Admin SDK/backend.
+    const q = query(collection(this.firestore, 'usuarios'), where('username', '==', docId));
+    const snapshot = await getDocs(q);
+    await Promise.all(snapshot.docs.map((d) => deleteDoc(doc(this.firestore, 'usuarios', d.id))));
   }
 
   getEspecialidades(): string[] {

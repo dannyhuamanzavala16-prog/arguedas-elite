@@ -1,8 +1,35 @@
-import { Component, computed, inject } from '@angular/core';
+﻿import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Firestore, doc, docData } from '@angular/fire/firestore';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { of, switchMap, map } from 'rxjs';
 import { AuthService } from '../../auth/services/auth.service';
 import { MaterialesDocenteService } from '../services/materiales.service';
-import { AsistenciaService } from '../services/asistencia.service';
+import { HorariosService } from '../../admin/services/horarios.service';
+import { Horario } from '../../shared/models/horario.model';
+
+const DIAS_SEMANA = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'] as const;
+
+function getTodayString(): string {
+  const d = new Date();
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function getDocId(fecha: string, curso: string, grupo: string): string {
+  const clean = (str: string) =>
+    str.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-');
+  return `${fecha}_${clean(curso)}_${clean(grupo)}`;
+}
+
+interface AsistenciaHoy {
+  registrada: boolean;
+  presentes: number;
+  total: number;
+  porcentaje: number;
+}
 
 @Component({
   selector: 'app-docente-dashboard',
@@ -29,7 +56,13 @@ import { AsistenciaService } from '../services/asistencia.service';
           </div>
           <div class="min-w-0">
             <p class="font-label-md text-label-md font-bold">Tomar asistencia</p>
-            <p class="font-body-sm text-body-sm text-on-primary/70">Registrar la clase de hoy</p>
+            <p class="font-body-sm text-body-sm text-on-primary/70">
+              @if (horariosHoy().length > 0) {
+                {{ horariosHoy().length }} clase(s) programada(s) hoy
+              } @else {
+                Ver registro de asistencia
+              }
+            </p>
           </div>
           <span class="material-symbols-outlined ml-auto opacity-70 group-hover:translate-x-0.5 transition-transform">arrow_forward</span>
         </a>
@@ -51,50 +84,58 @@ import { AsistenciaService } from '../services/asistencia.service';
 
       <!-- Detail grid -->
       <section class="grid grid-cols-1 lg:grid-cols-2 gap-gutter">
-        <!-- Attendance of today -->
+        <!-- Clases de hoy -->
         <div class="bg-white p-md rounded-xl custom-shadow border-l-4 border-tertiary flex flex-col">
           <div class="flex justify-between items-start mb-base">
             <div>
-              <p class="text-on-surface-variant font-label-md uppercase tracking-wider">Asistencia de hoy</p>
-              <p class="font-label-sm text-label-sm text-on-surface-variant">
-                {{ asistenciaService.curso() }} · Grupo {{ asistenciaService.grupo() }}
-              </p>
+              <p class="text-on-surface-variant font-label-md uppercase tracking-wider">Clases de hoy</p>
+              <p class="font-label-sm text-label-sm text-on-surface-variant capitalize">{{ diaHoy }}</p>
             </div>
             <div class="bg-tertiary/10 p-xs rounded-lg text-tertiary">
-              <span class="material-symbols-outlined">verified</span>
+              <span class="material-symbols-outlined">calendar_today</span>
             </div>
           </div>
 
-          @if (asistenciaService.loading()) {
-            <div class="space-y-sm animate-pulse">
-              <div class="h-8 w-24 bg-on-surface/10 rounded"></div>
-              <div class="h-4 w-40 bg-on-surface/10 rounded"></div>
-            </div>
-          } @else if (!asistenciaService.registrada()) {
+          @if (horariosHoy().length === 0) {
             <div class="flex-1 flex flex-col justify-center gap-sm">
-              <span class="inline-flex w-fit items-center gap-1 px-2 py-1 rounded-full bg-tertiary/10 text-tertiary font-label-sm text-label-sm">
-                <span class="material-symbols-outlined text-[16px]">pending</span>
-                Sin registrar
+              <span class="inline-flex w-fit items-center gap-1 px-2 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">
+                <span class="material-symbols-outlined text-[16px]">event_busy</span>
+                Sin clases programadas
               </span>
               <p class="font-body-sm text-body-sm text-on-surface-variant">
-                Todavía no tomaste lista de esta clase.
+                No tienes horarios asignados para hoy.
               </p>
-              <a routerLink="/docente/asistencia" class="text-primary font-label-md text-label-md hover:underline">
-                Tomar asistencia →
-              </a>
             </div>
           } @else {
-            <div class="flex items-baseline gap-xs">
-              <span class="font-headline-lg text-headline-lg text-primary">{{ stats().porcentaje }}%</span>
-              <span class="font-body-sm text-body-sm text-on-surface-variant">
-                {{ stats().presentes }} de {{ stats().total }} presentes
-              </span>
-            </div>
-            <div class="mt-sm h-2 w-full rounded-full bg-surface-container overflow-hidden">
-              <div class="h-full bg-tertiary transition-all" [style.width.%]="stats().porcentaje"></div>
-            </div>
+            <ul class="space-y-sm">
+              @for (h of horariosHoy(); track h.id) {
+                <li class="flex items-start justify-between gap-sm p-sm rounded-lg bg-surface-container-low">
+                  <div class="min-w-0">
+                    <p class="font-label-md text-label-md text-on-surface truncate">{{ h.curso }}</p>
+                    <p class="font-label-sm text-label-sm text-on-surface-variant">
+                      Grupo {{ h.grupo }} · {{ h.horaInicio }} - {{ h.horaFin }}
+                      @if (h.aula) { · Aula {{ h.aula }} }
+                    </p>
+                  </div>
+                  @if (asistenciaHoy(); as a) {
+                    @if (horarioPrincipal()?.id === h.id) {
+                      <span
+                        class="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-full font-label-sm text-label-sm"
+                        [class.bg-green-100]="a.registrada"
+                        [class.text-green-800]="a.registrada"
+                        [class.bg-tertiary/10]="!a.registrada"
+                        [class.text-tertiary]="!a.registrada"
+                      >
+                        <span class="material-symbols-outlined text-[14px]">{{ a.registrada ? 'check_circle' : 'pending' }}</span>
+                        {{ a.registrada ? a.porcentaje + '%' : 'Pendiente' }}
+                      </span>
+                    }
+                  }
+                </li>
+              }
+            </ul>
             <a routerLink="/docente/asistencia" class="mt-sm text-primary font-label-sm text-label-sm hover:underline">
-              Ver detalle →
+              Ir a tomar asistencia →
             </a>
           }
         </div>
@@ -152,11 +193,13 @@ import { AsistenciaService } from '../services/asistencia.service';
   `,
 })
 export class DocenteDashboardComponent {
+  private readonly firestore = inject(Firestore);
   protected readonly auth = inject(AuthService);
-  protected readonly asistenciaService = inject(AsistenciaService);
+  protected readonly horariosService = inject(HorariosService);
   protected readonly materialesService = inject(MaterialesDocenteService);
 
   readonly nombre = computed(() => this.auth.getUsuario()?.nombre ?? 'Docente');
+  private readonly docenteCodigo = computed(() => this.auth.getUsuario()?.username ?? '');
 
   readonly fechaHoy = new Date().toLocaleDateString('es-PE', {
     weekday: 'long',
@@ -164,7 +207,40 @@ export class DocenteDashboardComponent {
     month: 'long',
   });
 
-  readonly stats = computed(() => this.asistenciaService.getStats());
+  private readonly hoy = getTodayString();
+  readonly diaHoy = DIAS_SEMANA[new Date().getDay()];
+
+  readonly horariosHoy = computed(() => {
+    const cod = this.docenteCodigo().replace(/^#/, '');
+    if (!cod) return [] as Horario[];
+    return this.horariosService
+      .horarios()
+      .filter((h) => h.docenteCodigo.replace(/^#/, '') === cod && h.diaSemana === this.diaHoy)
+      .sort((a, b) => a.horaInicio.localeCompare(b.horaInicio));
+  });
+
+  /** Horario principal para mostrar estado de asistencia (el primero del día). */
+  readonly horarioPrincipal = computed<Horario | null>(() => this.horariosHoy()[0] ?? null);
+
+  readonly asistenciaHoy = toSignal(
+    toObservable(this.horarioPrincipal).pipe(
+      switchMap((h) => {
+        if (!h) return of(null);
+        const ref = doc(this.firestore, 'asistencias', getDocId(this.hoy, h.curso, h.grupo));
+        return docData(ref).pipe(
+          map((data: any): AsistenciaHoy => {
+            if (!data?.estudiantes) return { registrada: false, presentes: 0, total: 0, porcentaje: 0 };
+            const list = data.estudiantes as any[];
+            const total = list.length;
+            const presentes = list.filter((e) => e.presente === true).length;
+            const porcentaje = total > 0 ? Math.round((presentes / total) * 100) : 0;
+            return { registrada: true, presentes, total, porcentaje };
+          })
+        );
+      })
+    ),
+    { initialValue: null as AsistenciaHoy | null }
+  );
 
   readonly materialesRecientes = computed(() =>
     [...this.materialesService.materiales()]
