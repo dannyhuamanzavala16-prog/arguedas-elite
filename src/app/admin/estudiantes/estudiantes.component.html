@@ -40,7 +40,7 @@
             class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg py-2 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all"
           >
             <option value="">Todas</option>
-            @for (c of carreras(); track c) {
+            @for (c of todasCarreras; track c) {
               <option [value]="c">{{ c }}</option>
             }
           </select>
@@ -378,6 +378,7 @@
           <label class="font-label-sm text-label-sm text-on-surface-variant block">Grupo <span class="text-error">*</span></label>
           <select
             [(ngModel)]="formSalon"
+            (ngModelChange)="onGrupoChange($event)"
             name="salon"
             required
             class="w-full bg-surface-container-low border rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all"
@@ -394,18 +395,35 @@
           }
         </div>
         <div class="space-y-1">
+          <label class="font-label-sm text-label-sm text-on-surface-variant block">Aula <span class="text-error">*</span></label>
+          <input
+            type="text"
+            [ngModel]="formAula"
+            name="aula"
+            readonly
+            placeholder="Se asigna según el grupo"
+            class="w-full bg-surface-container border rounded-lg py-2.5 px-3 font-body-md text-body-md text-on-surface-variant cursor-not-allowed"
+            [class.border-error]="formSubmitted && !formAula"
+            [class.border-outline-variant]="!(formSubmitted && !formAula)"
+          />
+          @if (formSubmitted && !formAula) {
+            <p class="font-label-sm text-label-sm text-error">Selecciona un grupo para asignar el aula.</p>
+          }
+        </div>
+        <div class="space-y-1 sm:col-span-2">
           <label class="font-label-sm text-label-sm text-on-surface-variant block">Carrera <span class="text-error">*</span></label>
           <select
             [(ngModel)]="formCarrera"
             (ngModelChange)="onCarreraChange($event)"
             name="carrera"
             required
-            class="w-full bg-surface-container-low border rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all"
+            [disabled]="!formSalon"
+            class="w-full bg-surface-container-low border rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all disabled:opacity-60 disabled:cursor-not-allowed"
             [class.border-error]="formSubmitted && !formCarrera"
             [class.border-outline-variant]="!(formSubmitted && !formCarrera)"
           >
-            <option value="">Seleccionar...</option>
-            @for (c of carreras(); track c) {
+            <option value="">{{ formSalon ? 'Seleccionar...' : 'Selecciona un grupo primero' }}</option>
+            @for (c of carrerasDisponibles(); track c) {
               <option [value]="c">{{ c }}</option>
             }
           </select>

@@ -7,7 +7,7 @@ import { PaginationComponent } from '../../shared/components/pagination/paginati
 import { ConfirmService } from '../../shared/components/confirm/confirm.service';
 import { ToastService } from '../../shared/components/toast/toast.service';
 import { FotoService } from '../../shared/services/foto.service';
-import { ASISTENCIA_GRUPOS, CARRERAS, getCursosPorCarrera } from '../../shared/services/mock-data.service';
+import { ASISTENCIA_GRUPOS, AULA_POR_GRUPO, CARRERAS_POR_GRUPO, getCursosPorCarrera } from '../../shared/services/mock-data.service';
 
 const AVATAR_COLORS = [
   'bg-primary-fixed',
@@ -47,6 +47,7 @@ export class EstudiantesComponent {
   formTelefono = '';
   formTelefonoApoderado = '';
   formSalon = '';
+  formAula = '';
   formCarrera = '';
   formCursos: string[] = [];
   formEstado: 'Activo' | 'Pendiente' = 'Activo';
@@ -64,7 +65,8 @@ export class EstudiantesComponent {
   // Pagination
   currentPage = signal(1);
 
-  readonly carreras = computed(() => [...CARRERAS]);
+  readonly todasCarreras: string[] = Object.values(CARRERAS_POR_GRUPO).flat();
+  readonly carrerasDisponibles = signal<string[]>([]);
   readonly grupos = [...ASISTENCIA_GRUPOS];
   readonly ciclos = this.generarCiclos();
 
@@ -155,6 +157,7 @@ export class EstudiantesComponent {
     this.formTelefono = '';
     this.formTelefonoApoderado = '';
     this.formSalon = '';
+    this.formAula = '';
     this.formCarrera = '';
     this.formCursos = [];
     this.formEstado = 'Activo';
@@ -162,6 +165,7 @@ export class EstudiantesComponent {
     this.formFotoPreview.set(null);
     this.formFotoUrl = '';
     this.formSubmitted = false;
+    this.carrerasDisponibles.set([]);
     this.actualizarPreview();
     this.showModal.set(true);
   }
@@ -173,6 +177,14 @@ export class EstudiantesComponent {
     this.formUsernamePreview = preview.docId;
   }
 
+  onGrupoChange(grupo: string): void {
+    this.formSalon = grupo;
+    this.formAula = AULA_POR_GRUPO[grupo] ?? '';
+    this.carrerasDisponibles.set([...(CARRERAS_POR_GRUPO[grupo] ?? [])]);
+    this.formCarrera = '';
+    this.formCursos = [];
+  }
+
   onCarreraChange(carrera: string): void {
     this.formCarrera = carrera;
     this.formCursos = getCursosPorCarrera(carrera);
@@ -182,6 +194,10 @@ export class EstudiantesComponent {
     this.editandoCodigo = est.codigo;
     this.formNombre = est.nombre;
     this.formSalon = est.salon;
+    this.formAula = est.aula ?? AULA_POR_GRUPO[est.salon] ?? '';
+    const disponibles = [...(CARRERAS_POR_GRUPO[est.salon] ?? [])];
+    if (est.carrera && !disponibles.includes(est.carrera)) disponibles.push(est.carrera);
+    this.carrerasDisponibles.set(disponibles);
     this.formCarrera = est.carrera;
     this.formCursos = est.cursos?.length ? [...est.cursos] : getCursosPorCarrera(est.carrera);
     this.formEstado = est.estado;
@@ -201,7 +217,11 @@ export class EstudiantesComponent {
     this.formFoto.set(null);
     this.formFotoPreview.set(null);
     this.formFotoUrl = '';
+    this.formSalon = '';
+    this.formAula = '';
+    this.formCarrera = '';
     this.formCursos = [];
+    this.carrerasDisponibles.set([]);
     this.formSubmitted = false;
   }
 
@@ -242,8 +262,8 @@ export class EstudiantesComponent {
     const telEst = (this.formTelefono || '').trim();
     const telApo = (this.formTelefonoApoderado || '').trim();
 
-    if (!nombre || !this.formSalon || !this.formCarrera || this.formCursos.length === 0) return;
-    if (!this.grupos.includes(this.formSalon) || !this.carreras().includes(this.formCarrera)) return;
+    if (!nombre || !this.formSalon || !this.formAula || !this.formCarrera || this.formCursos.length === 0) return;
+    if (!this.grupos.includes(this.formSalon) || !this.carrerasDisponibles().includes(this.formCarrera)) return;
     if (this.telefonoInvalido(telEst) || this.telefonoInvalido(telApo)) return;
 
     const confirmText = this.editandoCodigo ? 'Guardar cambios' : 'Registrar estudiante';
@@ -293,6 +313,7 @@ export class EstudiantesComponent {
           telefono: telEst,
           telefonoApoderado: telApo,
           salon: this.formSalon,
+          aula: this.formAula,
           carrera: this.formCarrera,
           cursos: [...this.formCursos],
           estado: this.formEstado,
@@ -306,6 +327,7 @@ export class EstudiantesComponent {
           telefono: telEst,
           telefonoApoderado: telApo,
           salon: this.formSalon,
+          aula: this.formAula,
           carrera: this.formCarrera,
           cursos: [...this.formCursos],
           estado: this.formEstado,

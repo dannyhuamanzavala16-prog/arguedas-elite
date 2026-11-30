@@ -110,6 +110,7 @@ export class EstudiantesService extends FirestoreCollectionService<Estudiante> {
           nombre: est.nombre,
           email,
           salon: est.salon,
+          aula: est.aula ?? '',
           carrera: est.carrera,
           cursos: est.cursos ?? [],
           estado: est.estado,

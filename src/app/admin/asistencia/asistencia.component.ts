@@ -21,35 +21,33 @@ interface SesionAsistencia {
   standalone: true,
   imports: [FormsModule, PaginationComponent],
   template: `
-    <div class="max-w-container-max mx-auto p-md md:p-lg">
+    <div class="max-w-container-max mx-auto p-md md:p-lg space-y-lg">
       <!-- Header -->
-      <div class="flex flex-col md:flex-row md:items-end justify-between gap-md mb-lg">
-        <div>
-          <h2 class="font-headline-xl text-headline-md md:text-headline-xl text-primary-container mb-2">Registro de Asistencia</h2>
-          <p class="font-body-md text-body-md text-on-surface-variant">Visualizá el registro completo de asistencia de todos los estudiantes.</p>
-        </div>
+      <div>
+        <h1 class="font-headline-lg text-headline-md md:text-headline-lg text-primary tracking-tight font-bold">Asistencia</h1>
+        <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Registro completo de asistencia de todos los estudiantes.</p>
       </div>
 
       <!-- Filters -->
-      <div class="bg-surface-container-lowest rounded-xl p-md border border-outline/10 mb-md">
+      <div class="bg-surface-container-lowest rounded-xl shadow-sm border border-outline-variant/10 p-md">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-md items-end">
           <div>
             <label class="font-label-sm text-label-sm text-on-surface-variant block mb-1">Curso</label>
-            <select [(ngModel)]="filterCurso"
-                    class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg py-2 px-3 font-body-md text-body-md">
+            <select [ngModel]="filterCurso()"
+                    (ngModelChange)="onCursoChange($event)"
+                    class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg py-2 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all">
               <option value="">Todos los cursos</option>
               @for (c of cursos; track c) { <option [value]="c">{{ c }}</option> }
             </select>
           </div>
           <div>
             <label class="font-label-sm text-label-sm text-on-surface-variant block mb-1">Fecha</label>
-            <input type="date" [(ngModel)]="filterFecha"
-                   class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg py-2 px-3 font-body-md text-body-md" />
+            <input type="date" [ngModel]="filterFecha()"
+                   (ngModelChange)="onFechaChange($event)"
+                   class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg py-2 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all" />
           </div>
-          <div class="flex items-end gap-2">
-            <button class="flex-1 bg-primary text-on-primary px-md py-2 rounded-lg font-label-md text-label-md hover:bg-primary/90 transition-colors"
-                    (click)="applyFilters()">Aplicar</button>
-            <button class="flex-1 border border-outline/20 px-md py-2 rounded-lg font-label-md text-label-md hover:bg-surface-container transition-colors"
+          <div class="flex items-end">
+            <button class="w-full border border-outline/20 px-md py-2 rounded-lg font-label-md text-label-md hover:bg-surface-container transition-colors"
                     (click)="clearFilters()">Limpiar</button>
           </div>
         </div>
@@ -154,10 +152,8 @@ export class AdminAsistenciaComponent {
   readonly ITEMS_PER_PAGE = ITEMS_PER_PAGE;
   readonly cursos = ASISTENCIA_CURSOS;
 
-  filterCurso = '';
-  filterFecha = '';
-  appliedCurso = signal('');
-  appliedFecha = signal('');
+  readonly filterCurso = signal('');
+  readonly filterFecha = signal('');
   currentPage = signal(1);
   detalleAbierto = signal<string | null>(null);
 
@@ -172,8 +168,8 @@ export class AdminAsistenciaComponent {
 
   readonly filtered = computed(() => {
     let list = this.sesiones();
-    const cur = this.appliedCurso();
-    const fec = this.appliedFecha();
+    const cur = this.filterCurso();
+    const fec = this.filterFecha();
     if (cur) list = list.filter((s) => s.curso === cur);
     if (fec) list = list.filter((s) => s.fecha === fec);
     return list;
@@ -188,17 +184,19 @@ export class AdminAsistenciaComponent {
 
   onPageChange(page: number) { this.currentPage.set(page); }
 
-  applyFilters() {
-    this.appliedCurso.set(this.filterCurso);
-    this.appliedFecha.set(this.filterFecha);
+  onCursoChange(value: string): void {
+    this.filterCurso.set(value);
+    this.currentPage.set(1);
+  }
+
+  onFechaChange(value: string): void {
+    this.filterFecha.set(value);
     this.currentPage.set(1);
   }
 
   clearFilters() {
-    this.filterCurso = '';
-    this.filterFecha = '';
-    this.appliedCurso.set('');
-    this.appliedFecha.set('');
+    this.filterCurso.set('');
+    this.filterFecha.set('');
     this.currentPage.set(1);
   }
 

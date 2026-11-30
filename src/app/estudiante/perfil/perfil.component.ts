@@ -11,6 +11,7 @@ import { AuthService } from '../../auth/services/auth.service';
 import { DashboardEstudianteService } from '../services/dashboard.service';
 import { ModalComponent } from '../../shared/components/modal/modal.component';
 import { ToastService } from '../../shared/components/toast/toast.service';
+import { AULA_POR_GRUPO } from '../../shared/services/mock-data.service';
 
 @Component({
   selector: 'app-perfil-estudiante',
@@ -65,6 +66,10 @@ import { ToastService } from '../../shared/components/toast/toast.service';
             <div class="border-b border-surface-container py-base">
               <p class="font-label-sm text-label-sm text-on-surface-variant uppercase mb-xs">Salón</p>
               <p class="font-body-md text-body-md font-semibold">{{ estudiante()?.salon || '—' }}</p>
+            </div>
+                        <div class="border-b border-surface-container py-base">
+              <p class="font-label-sm text-label-sm text-on-surface-variant uppercase mb-xs">Aula</p>
+              <p class="font-body-md text-body-md font-semibold">{{ estudiante()?.aula || aulaPorGrupo[estudiante()?.salon || ''] || '—' }}</p>
             </div>
             <div class="border-b border-surface-container py-base">
               <p class="font-label-sm text-label-sm text-on-surface-variant uppercase mb-xs">Carrera</p>
@@ -170,6 +175,7 @@ export class PerfilComponent {
 
   readonly usuario = computed(() => this.authService.getUsuario());
   readonly estudiante = this.dashboard.estudiante;
+  readonly aulaPorGrupo = AULA_POR_GRUPO;
 
   readonly initiales = computed(() => {
     const nombre = this.usuario()?.nombre ?? '';

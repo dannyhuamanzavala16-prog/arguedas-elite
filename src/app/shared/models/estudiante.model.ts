@@ -5,6 +5,7 @@ export interface Estudiante {
   nombre: string;
   email: string;
   salon: string;
+  aula?: string;
   carrera: string;
   cursos?: string[];
   estado: 'Activo' | 'Pendiente';

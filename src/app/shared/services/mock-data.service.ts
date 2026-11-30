@@ -94,12 +94,37 @@ export const CARRERAS: string[] = [
   'Ingeniería de Sistemas',
   'Ingeniería Agroindustrial',
   'Matemáticas y Estadística Aplicadas',
-  'Psicología',
-  'Enfermería',
   'Contabilidad',
   'Administración de Empresas',
   'Educación Primaria Intercultural Bilingüe',
+  'Psicología',
+  'Enfermería',
 ];
+
+export const AULA_POR_GRUPO: Record<string, string> = {
+  'Grupo A': '101',
+  'Grupo B': '102',
+  'Grupo C': '103',
+};
+
+export const CARRERAS_POR_GRUPO: Record<string, string[]> = {
+  'Grupo A': [
+    'Ingeniería Ambiental',
+    'Ingeniería Civil',
+    'Ingeniería de Sistemas',
+    'Ingeniería Agroindustrial',
+    'Matemáticas y Estadística Aplicadas',
+  ],
+  'Grupo B': [
+    'Contabilidad',
+    'Administración de Empresas',
+    'Educación Primaria Intercultural Bilingüe',
+  ],
+  'Grupo C': [
+    'Psicología',
+    'Enfermería',
+  ],
+};
 
 // ─── ADMIN: DOCENTES ───
 
@@ -138,7 +163,6 @@ export const ASISTENCIA_ESTUDIANTES: EstudianteAsistencia[] = [
   { id: 'MAT-008', nombre: 'Helena Vargas Silva', presente: false, nota: '' },
 ];
 
-export const ASISTENCIA_CURSOS = ['Cálculo Diferencial e Integral', 'Álgebra Lineal', 'Física Mecánica', 'Química General'];
 export const ASISTENCIA_GRUPOS = ['Grupo A', 'Grupo B', 'Grupo C'];
 
 export const CURSOS_POR_GRUPO: Record<string, string[]> = {
@@ -181,16 +205,26 @@ export const GRUPO_POR_CARRERA: Record<string, 'Grupo A' | 'Grupo B' | 'Grupo C'
   'Ingeniería de Sistemas': 'Grupo A',
   'Ingeniería Agroindustrial': 'Grupo A',
   'Matemáticas y Estadística Aplicadas': 'Grupo A',
-  'Psicología': 'Grupo B',
-  'Enfermería': 'Grupo B',
-  'Contabilidad': 'Grupo C',
-  'Administración de Empresas': 'Grupo C',
-  'Educación Primaria Intercultural Bilingüe': 'Grupo C',
+  'Contabilidad': 'Grupo B',
+  'Administración de Empresas': 'Grupo B',
+  'Educación Primaria Intercultural Bilingüe': 'Grupo B',
+  'Psicología': 'Grupo C',
+  'Enfermería': 'Grupo C',
 };
 
 export function getCursosPorCarrera(carrera: string): string[] {
   const grupo = GRUPO_POR_CARRERA[carrera];
   return grupo ? [...(CURSOS_POR_GRUPO[grupo] ?? [])] : [];
+}
+
+export function getGrupoPorCurso(curso: string, preferredGrupo?: string): string {
+  if (preferredGrupo && (CURSOS_POR_GRUPO[preferredGrupo] ?? []).includes(curso)) {
+    return preferredGrupo;
+  }
+  for (const [grupo, cursos] of Object.entries(CURSOS_POR_GRUPO)) {
+    if (cursos.includes(curso)) return grupo;
+  }
+  return '';
 }
 
 export const CURSOS_TODOS = [
@@ -200,6 +234,8 @@ export const CURSOS_TODOS = [
     ...CURSOS_POR_GRUPO['Grupo C'],
   ]),
 ];
+
+export const ASISTENCIA_CURSOS = [...CURSOS_TODOS];
 
 // ─── DOCENTE: MATERIALES ───
 

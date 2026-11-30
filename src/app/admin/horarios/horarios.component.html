@@ -29,7 +29,7 @@
           </tr>
         </thead>
         <tbody class="divide-y divide-outline/5">
-          @for (g of horariosAgrupados(); track g.docenteCodigo + g.curso + g.grupo + g.aula) {
+          @for (g of horariosAgrupados(); track g.docenteCodigo) {
             <tr class="hover:bg-surface-container-low transition-colors">
               <td class="px-md py-md font-body-md text-body-md">{{ g.docenteNombre }} <span class="text-on-surface-variant text-body-sm">({{ g.docenteCodigo }})</span></td>
               <td class="px-md py-md font-body-md text-body-md">
@@ -128,6 +128,7 @@
                       <label class="font-label-sm text-label-sm text-on-surface-variant block">Curso <span class="text-error">*</span></label>
                       <select
                         [(ngModel)]="b.curso"
+                        (ngModelChange)="onBloqueCursoChange(b, $event)"
                         [name]="dia+'_curso_'+$index"
                         required
                         [disabled]="!formDocenteCodigo || cursosDelDocente.length === 0"
@@ -258,7 +259,7 @@
                         </div>
                       </td>
                       <td class="px-3 py-2">
-                        <select [(ngModel)]="editCurso" [name]="'editCurso_'+item.id" class="border border-outline-variant rounded px-2 py-1 text-body-sm w-full">
+                        <select [(ngModel)]="editCurso" (ngModelChange)="onEditCursoChange($event)" [name]="'editCurso_'+item.id" class="border border-outline-variant rounded px-2 py-1 text-body-sm w-full">
                           <option value="">Elige un curso...</option>
                           @for (c of cursosDeDocente(detalleGrupo.docenteCodigo); track c) { <option [value]="c">{{ c }}</option> }
                         </select>
@@ -307,7 +308,7 @@
                       </div>
                     </td>
                     <td class="px-3 py-2">
-                      <select [(ngModel)]="nuevoCurso" name="nuevoCurso" class="border border-outline-variant rounded px-2 py-1 text-body-sm w-full">
+                      <select [(ngModel)]="nuevoCurso" (ngModelChange)="onNuevoCursoChange($event)" name="nuevoCurso" class="border border-outline-variant rounded px-2 py-1 text-body-sm w-full">
                         <option value="">Elige un curso...</option>
                         @for (c of cursosDeDocente(detalleGrupo.docenteCodigo); track c) { <option [value]="c">{{ c }}</option> }
                       </select>
