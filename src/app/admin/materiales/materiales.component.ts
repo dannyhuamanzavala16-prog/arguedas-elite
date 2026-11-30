@@ -8,7 +8,7 @@ import { ModalComponent } from '../../shared/components/modal/modal.component';
 import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
 import { ConfirmService } from '../../shared/components/confirm/confirm.service';
 import { ToastService } from '../../shared/components/toast/toast.service';
-import { CURSOS_TODOS } from '../../shared/services/mock-data.service';
+import { CatalogosService } from '../../shared/services/catalogos.service';
 
 const ITEMS_PER_PAGE = 6;
 
@@ -223,6 +223,7 @@ export class MaterialesComponent implements OnDestroy {
   private readonly service = inject(MaterialesService);
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
+  private readonly catalogos = inject(CatalogosService);
   private readonly initSub: Subscription;
 
   protected readonly loading = signal(true);
@@ -244,7 +245,7 @@ export class MaterialesComponent implements OnDestroy {
   readonly acceptedMimeTypes = ACCEPTED_TYPES.join(',');
 
   // Cursos disponibles para el select
-  readonly allCursosOptions = [...CURSOS_TODOS];
+  get allCursosOptions(): string[] { return this.catalogos.cursosTodos(); }
 
   filterCurso = '';
   filterTipo = '';

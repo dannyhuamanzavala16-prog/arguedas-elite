@@ -4,7 +4,7 @@ import { toObservable } from '@angular/core/rxjs-interop';
 import { combineLatest } from 'rxjs';
 import { switchMap, map, tap } from 'rxjs/operators';
 import { EstudiantesService } from '../../admin/services/estudiantes.service';
-import { ASISTENCIA_CURSOS, ASISTENCIA_GRUPOS } from '../../shared/services/mock-data.service';
+import { CatalogosService } from '../../shared/services/catalogos.service';
 
 export interface EstudianteAsistencia {
   id: string;
@@ -31,6 +31,7 @@ function getDocId(fecha: string, curso: string, grupo: string): string {
 export class AsistenciaService {
   private readonly firestore = inject(Firestore);
   private readonly estudiantesService = inject(EstudiantesService);
+  private readonly catalogos = inject(CatalogosService);
 
   private readonly _estudiantes = signal<EstudianteAsistencia[]>([]);
   readonly estudiantes = this._estudiantes.asReadonly();
@@ -38,8 +39,8 @@ export class AsistenciaService {
   private readonly _fecha = signal(getTodayString());
   readonly fecha = this._fecha.asReadonly();
 
-  private readonly _curso = signal(ASISTENCIA_CURSOS[0]);
-  private readonly _grupo = signal(ASISTENCIA_GRUPOS[1]);
+  private readonly _curso = signal(this.catalogos.cursosTodos()[0] ?? '');
+  private readonly _grupo = signal(this.catalogos.grupos()[1] ?? this.catalogos.grupos()[0] ?? '');
   readonly curso = this._curso.asReadonly();
   readonly grupo = this._grupo.asReadonly();
 
@@ -113,10 +114,10 @@ export class AsistenciaService {
   }
 
   get cursos(): string[] {
-    return [...ASISTENCIA_CURSOS];
+    return this.catalogos.cursosTodos();
   }
   get grupos(): string[] {
-    return [...ASISTENCIA_GRUPOS];
+    return this.catalogos.grupos();
   }
 
   async actualizarFecha(fecha: string): Promise<void> {

@@ -6,7 +6,7 @@ import { Horario } from '../../shared/models/horario.model';
 import { ModalComponent } from '../../shared/components/modal/modal.component';
 import { ConfirmService } from '../../shared/components/confirm/confirm.service';
 import { ToastService } from '../../shared/components/toast/toast.service';
-import { ASISTENCIA_GRUPOS, AULA_POR_GRUPO, CURSOS_TODOS, getGrupoPorCurso } from '../../shared/services/mock-data.service';
+import { CatalogosService, getGrupoPorCurso } from '../../shared/services/catalogos.service';
 
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'] as const;
 type Bloque = { inicio: string; fin: string; curso: string; grupo: string; aula: string };
@@ -22,13 +22,14 @@ export class AdminHorariosComponent {
   private readonly docentesService = inject(DocentesService);
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
+  private readonly catalogos = inject(CatalogosService);
 
   readonly horarios = this.service.horarios;
   readonly docentes = this.docentesService.docentes;
   readonly dias = DIAS;
-  readonly grupos = [...ASISTENCIA_GRUPOS];
-  readonly cursosTodos = CURSOS_TODOS;
-  readonly aulas = ['101', '102', '103'];
+  get grupos(): string[] { return this.catalogos.grupos(); }
+  get cursosTodos(): string[] { return this.catalogos.cursosTodos(); }
+  get aulas(): string[] { return [...new Set(Object.values(this.catalogos.aulaPorGrupo()))]; }
 
   showModal = false;
   editandoId: string | null = null;
@@ -153,7 +154,7 @@ export class AdminHorariosComponent {
     bloque.curso = curso;
     const grupo = getGrupoPorCurso(curso, bloque.grupo);
     bloque.grupo = grupo;
-    bloque.aula = AULA_POR_GRUPO[grupo] ?? '';
+    bloque.aula = this.catalogos.aulaPorGrupo()[grupo] ?? '';
   }
 
   closeModal(): void {
@@ -209,7 +210,7 @@ export class AdminHorariosComponent {
     this.nuevoCurso = curso;
     const grupo = getGrupoPorCurso(curso);
     this.nuevoGrupo = grupo;
-    this.nuevoAula = AULA_POR_GRUPO[grupo] ?? '';
+    this.nuevoAula = this.catalogos.aulaPorGrupo()[grupo] ?? '';
   }
 
   async guardarNuevoHorario(): Promise<void> {
@@ -245,7 +246,7 @@ export class AdminHorariosComponent {
     this.editCurso = curso;
     const grupo = getGrupoPorCurso(curso);
     this.editGrupo = grupo;
-    this.editAula = AULA_POR_GRUPO[grupo] ?? '';
+    this.editAula = this.catalogos.aulaPorGrupo()[grupo] ?? '';
   }
 
   async guardarEdicionItem(item: Horario): Promise<void> {

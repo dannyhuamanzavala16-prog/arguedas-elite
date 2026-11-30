@@ -7,7 +7,7 @@ import { PaginationComponent } from '../../shared/components/pagination/paginati
 import { ConfirmService } from '../../shared/components/confirm/confirm.service';
 import { ToastService } from '../../shared/components/toast/toast.service';
 import { FotoService } from '../../shared/services/foto.service';
-import { ASISTENCIA_GRUPOS, AULA_POR_GRUPO, CARRERAS_POR_GRUPO, getCursosPorCarrera } from '../../shared/services/mock-data.service';
+import { CatalogosService, getCursosPorCarrera } from '../../shared/services/catalogos.service';
 
 const AVATAR_COLORS = [
   'bg-primary-fixed',
@@ -30,6 +30,7 @@ export class EstudiantesComponent {
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
   private readonly fotoService = inject(FotoService);
+  private readonly catalogos = inject(CatalogosService);
 
   protected readonly loading = signal(false);
 
@@ -65,9 +66,9 @@ export class EstudiantesComponent {
   // Pagination
   currentPage = signal(1);
 
-  readonly todasCarreras: string[] = Object.values(CARRERAS_POR_GRUPO).flat();
+  get todasCarreras(): string[] { return Object.values(this.catalogos.carrerasPorGrupo()).flat(); }
   readonly carrerasDisponibles = signal<string[]>([]);
-  readonly grupos = [...ASISTENCIA_GRUPOS];
+  get grupos(): string[] { return this.catalogos.grupos(); }
   readonly ciclos = this.generarCiclos();
 
   private generarCiclos(): string[] {
@@ -178,9 +179,10 @@ export class EstudiantesComponent {
   }
 
   onGrupoChange(grupo: string): void {
+    const cat = this.catalogos.catalogos();
     this.formSalon = grupo;
-    this.formAula = AULA_POR_GRUPO[grupo] ?? '';
-    this.carrerasDisponibles.set([...(CARRERAS_POR_GRUPO[grupo] ?? [])]);
+    this.formAula = cat.aulaPorGrupo[grupo] ?? '';
+    this.carrerasDisponibles.set([...(cat.carrerasPorGrupo[grupo] ?? [])]);
     this.formCarrera = '';
     this.formCursos = [];
   }
@@ -191,11 +193,12 @@ export class EstudiantesComponent {
   }
 
   openEditModal(est: Estudiante): void {
+    const cat = this.catalogos.catalogos();
     this.editandoCodigo = est.codigo;
     this.formNombre = est.nombre;
     this.formSalon = est.salon;
-    this.formAula = est.aula ?? AULA_POR_GRUPO[est.salon] ?? '';
-    const disponibles = [...(CARRERAS_POR_GRUPO[est.salon] ?? [])];
+    this.formAula = est.aula ?? cat.aulaPorGrupo[est.salon] ?? '';
+    const disponibles = [...(cat.carrerasPorGrupo[est.salon] ?? [])];
     if (est.carrera && !disponibles.includes(est.carrera)) disponibles.push(est.carrera);
     this.carrerasDisponibles.set(disponibles);
     this.formCarrera = est.carrera;

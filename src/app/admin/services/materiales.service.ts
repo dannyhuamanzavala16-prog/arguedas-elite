@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { Material } from '../../shared/models/material.model';
 import { FirestoreCollectionService } from '../../shared/services/firestore.service';
-import { ICON_MAP, COLOR_MAP, detectarTipoArchivo } from '../../shared/services/mock-data.service';
+import { ICON_MAP, COLOR_MAP, detectarTipoArchivo } from '../../shared/services/catalogos.service';
 
 import { environment } from '../../../environments/environment';
 

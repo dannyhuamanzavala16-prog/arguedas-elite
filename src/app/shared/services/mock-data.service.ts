@@ -3,6 +3,43 @@ import { Estudiante } from '../models/estudiante.model';
 import { Docente } from '../models/docente.model';
 import { Material } from '../models/material.model';
 import { Usuario } from '../models/usuario.model';
+import {
+  ASISTENCIA_CURSOS,
+  ASISTENCIA_GRUPOS,
+  AULA_POR_GRUPO,
+  CARRERAS,
+  CARRERAS_POR_GRUPO,
+  COLOR_MAP,
+  COLOR_MAP_DOCENTE,
+  CURSOS_POR_GRUPO,
+  CURSOS_TODOS,
+  detectarTipoArchivo,
+  getCursosPorCarrera,
+  getGrupoPorCurso,
+  GRUPO_POR_CARRERA,
+  ICON_MAP,
+  parseFileType,
+  randomSize,
+} from './catalogos.service';
+
+export {
+  ASISTENCIA_CURSOS,
+  ASISTENCIA_GRUPOS,
+  AULA_POR_GRUPO,
+  CARRERAS,
+  CARRERAS_POR_GRUPO,
+  COLOR_MAP,
+  COLOR_MAP_DOCENTE,
+  CURSOS_POR_GRUPO,
+  CURSOS_TODOS,
+  detectarTipoArchivo,
+  getCursosPorCarrera,
+  getGrupoPorCurso,
+  GRUPO_POR_CARRERA,
+  ICON_MAP,
+  parseFileType,
+  randomSize,
+};
 
 // ─── Interfaces específicas del dominio ───
 
@@ -29,30 +66,7 @@ export interface HistorialAsistencia {
   estado: 'Presente' | 'Ausente' | 'Tardanza';
 }
 
-// ─── ICONOS Y COLORES ───
-
-export const ICON_MAP: Record<string, string> = {
-  PDF: 'picture_as_pdf',
-  DOCX: 'description',
-  PPTX: 'present_to_all',
-  ZIP: 'folder_zip',
-  MP4: 'movie',
-};
-
-export const COLOR_MAP: Record<string, string> = {
-  PDF: 'bg-error-container text-on-error-container',
-  DOCX: 'bg-primary-container/10 text-primary',
-  PPTX: 'bg-tertiary-container/20 text-tertiary',
-  ZIP: 'bg-secondary-container text-secondary',
-  MP4: 'bg-on-tertiary-fixed-variant/10 text-tertiary-fixed-dim',
-};
-
-export const COLOR_MAP_DOCENTE: Record<string, string> = {
-  PDF: 'bg-error/10 text-error',
-  DOCX: 'bg-primary/10 text-primary',
-  ZIP: 'bg-tertiary/10 text-tertiary',
-  MP4: 'bg-secondary-container/20 text-secondary',
-};
+// ─── Iconos/colores/helpers de archivo: ver catalogos.service.ts ───
 
 // ─── USUARIOS (login) ───
 
@@ -88,43 +102,7 @@ export const ESTUDIANTES_MOCK: Estudiante[] = [
   { codigo: '#EA-2024-248', nombre: 'Daniela Mendoza', email: 'daniela.m@elite.edu', salon: 'Aula 303 - A', carrera: 'Medicina Humana', estado: 'Activo' },
 ];
 
-export const CARRERAS: string[] = [
-  'Ingeniería Ambiental',
-  'Ingeniería Civil',
-  'Ingeniería de Sistemas',
-  'Ingeniería Agroindustrial',
-  'Matemáticas y Estadística Aplicadas',
-  'Contabilidad',
-  'Administración de Empresas',
-  'Educación Primaria Intercultural Bilingüe',
-  'Psicología',
-  'Enfermería',
-];
-
-export const AULA_POR_GRUPO: Record<string, string> = {
-  'Grupo A': '101',
-  'Grupo B': '102',
-  'Grupo C': '103',
-};
-
-export const CARRERAS_POR_GRUPO: Record<string, string[]> = {
-  'Grupo A': [
-    'Ingeniería Ambiental',
-    'Ingeniería Civil',
-    'Ingeniería de Sistemas',
-    'Ingeniería Agroindustrial',
-    'Matemáticas y Estadística Aplicadas',
-  ],
-  'Grupo B': [
-    'Contabilidad',
-    'Administración de Empresas',
-    'Educación Primaria Intercultural Bilingüe',
-  ],
-  'Grupo C': [
-    'Psicología',
-    'Enfermería',
-  ],
-};
+// ─── Catálogos académicos: ver catalogos.service.ts ───
 
 // ─── ADMIN: DOCENTES ───
 
@@ -163,79 +141,7 @@ export const ASISTENCIA_ESTUDIANTES: EstudianteAsistencia[] = [
   { id: 'MAT-008', nombre: 'Helena Vargas Silva', presente: false, nota: '' },
 ];
 
-export const ASISTENCIA_GRUPOS = ['Grupo A', 'Grupo B', 'Grupo C'];
-
-export const CURSOS_POR_GRUPO: Record<string, string[]> = {
-  'Grupo A': [
-    'Álgebra',
-    'Aritmética',
-    'Razonamiento Matemático',
-    'Competencia Lingüística',
-    'Historia',
-    'Física',
-    'Química',
-    'Geometría',
-    'Trigonometría',
-  ],
-  'Grupo B': [
-    'Álgebra',
-    'Aritmética',
-    'Razonamiento Matemático',
-    'Competencia Lingüística',
-    'Historia',
-    'Biología',
-    'Química',
-    'Filosofía',
-  ],
-  'Grupo C': [
-    'Álgebra',
-    'Aritmética',
-    'Razonamiento Matemático',
-    'Competencia Lingüística',
-    'Historia',
-    'Filosofía',
-    'Economía',
-    'Geografía',
-  ],
-};
-
-export const GRUPO_POR_CARRERA: Record<string, 'Grupo A' | 'Grupo B' | 'Grupo C'> = {
-  'Ingeniería Ambiental': 'Grupo A',
-  'Ingeniería Civil': 'Grupo A',
-  'Ingeniería de Sistemas': 'Grupo A',
-  'Ingeniería Agroindustrial': 'Grupo A',
-  'Matemáticas y Estadística Aplicadas': 'Grupo A',
-  'Contabilidad': 'Grupo B',
-  'Administración de Empresas': 'Grupo B',
-  'Educación Primaria Intercultural Bilingüe': 'Grupo B',
-  'Psicología': 'Grupo C',
-  'Enfermería': 'Grupo C',
-};
-
-export function getCursosPorCarrera(carrera: string): string[] {
-  const grupo = GRUPO_POR_CARRERA[carrera];
-  return grupo ? [...(CURSOS_POR_GRUPO[grupo] ?? [])] : [];
-}
-
-export function getGrupoPorCurso(curso: string, preferredGrupo?: string): string {
-  if (preferredGrupo && (CURSOS_POR_GRUPO[preferredGrupo] ?? []).includes(curso)) {
-    return preferredGrupo;
-  }
-  for (const [grupo, cursos] of Object.entries(CURSOS_POR_GRUPO)) {
-    if (cursos.includes(curso)) return grupo;
-  }
-  return '';
-}
-
-export const CURSOS_TODOS = [
-  ...new Set([
-    ...CURSOS_POR_GRUPO['Grupo A'],
-    ...CURSOS_POR_GRUPO['Grupo B'],
-    ...CURSOS_POR_GRUPO['Grupo C'],
-  ]),
-];
-
-export const ASISTENCIA_CURSOS = [...CURSOS_TODOS];
+// ─── Catálogos académicos: ver catalogos.service.ts ───
 
 // ─── DOCENTE: MATERIALES ───
 
@@ -265,25 +171,7 @@ export const HISTORIAL_ASISTENCIA: HistorialAsistencia[] = [
   { fecha: '01 Oct, 2023', curso: 'Álgebra Lineal', estado: 'Presente' },
 ];
 
-// ─── HELPERS ───
-
-export function detectarTipoArchivo(nombre: string): string {
-  const ext = nombre.split('.').pop()?.toUpperCase() || '';
-  return ext || 'PDF';
-}
-
-export function parseFileType(nombre: string): MaterialDocente['tipo'] {
-  const ext = nombre.split('.').pop()?.toUpperCase() || '';
-  if (ext === 'PDF') return 'PDF';
-  if (ext === 'DOCX' || ext === 'DOC') return 'DOCX';
-  if (ext === 'ZIP' || ext === 'RAR') return 'ZIP';
-  if (ext === 'MP4' || ext === 'MOV' || ext === 'AVI') return 'MP4';
-  return 'PDF';
-}
-
-export function randomSize(): string {
-  return (Math.random() * 49 + 0.5).toFixed(1) + ' MB';
-}
+// ─── Helpers de archivo: ver catalogos.service.ts ───
 
 // ─── SERVICIO INYECTABLE ───
 

@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Firestore, doc, getDoc } from '@angular/fire/firestore';
-import { ASISTENCIA_CURSOS, ASISTENCIA_GRUPOS } from '../../shared/services/mock-data.service';
+import { CatalogosService } from '../../shared/services/catalogos.service';
 
 interface RegistroEstudiante {
   id: string;
@@ -118,13 +118,14 @@ function getTodayString(): string {
 })
 export class AdminAsistenciaComponent {
   private readonly firestore = inject(Firestore);
+  private readonly catalogos = inject(CatalogosService);
 
-  readonly cursos = ASISTENCIA_CURSOS;
-  readonly grupos = ASISTENCIA_GRUPOS;
+  get cursos(): string[] { return this.catalogos.cursosTodos(); }
+  get grupos(): string[] { return this.catalogos.grupos(); }
 
   readonly fecha = signal(getTodayString());
-  readonly curso = signal(ASISTENCIA_CURSOS[0]);
-  readonly grupo = signal(ASISTENCIA_GRUPOS[1]);
+  readonly curso = signal(this.catalogos.cursosTodos()[0] ?? '');
+  readonly grupo = signal(this.catalogos.grupos()[1] ?? this.catalogos.grupos()[0] ?? '');
 
   readonly loading = signal(false);
   readonly noEncontrado = signal(false);

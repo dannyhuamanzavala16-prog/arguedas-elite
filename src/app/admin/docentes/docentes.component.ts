@@ -9,7 +9,7 @@ import { PaginationComponent } from '../../shared/components/pagination/paginati
 import { ConfirmService } from '../../shared/components/confirm/confirm.service';
 import { ToastService } from '../../shared/components/toast/toast.service';
 import { FotoService } from '../../shared/services/foto.service';
-import { CURSOS_POR_GRUPO } from '../../shared/services/mock-data.service';
+import { CatalogosService } from '../../shared/services/catalogos.service';
 
 const AVATAR_COLORS = ['bg-primary-fixed', 'bg-tertiary-fixed', 'bg-outline-variant', 'bg-primary-fixed-dim', 'bg-secondary-container/20'];
 const ROWS_PER_PAGE = 7;
@@ -352,7 +352,7 @@ const ROWS_PER_PAGE = 7;
                 [class.border-error]="formSubmitted && !tieneCursos()"
                 [class.border-outline-variant]="!(formSubmitted && !tieneCursos())"
               >
-                @for (grupo of cursosPorGrupo; track grupo[0]) {
+                @for (grupo of cursosPorGrupo(); track grupo[0]) {
                   <div>
                     <p class="font-label-sm text-label-sm text-primary font-bold mb-2">{{ grupo[0] }}</p>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -417,6 +417,7 @@ export class DocentesComponent implements OnDestroy {
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
   private readonly fotoService = inject(FotoService);
+  private readonly catalogos = inject(CatalogosService);
 
   protected readonly loading = signal(true);
   private readonly initSub: Subscription;
@@ -459,7 +460,7 @@ export class DocentesComponent implements OnDestroy {
 
   currentPage = signal(1);
   readonly especialidades = computed(() => this.service.getEspecialidades());
-  readonly cursosPorGrupo = Object.entries(CURSOS_POR_GRUPO);
+  readonly cursosPorGrupo = computed(() => Object.entries(this.catalogos.cursosPorGrupo()));
 
   toggleCurso(curso: string, checked: boolean): void {
     if (checked) {

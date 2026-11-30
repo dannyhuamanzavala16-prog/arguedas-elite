@@ -1,14 +1,15 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { initializeApp, deleteApp, getApp } from 'firebase/app';
 import { getAuth, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
 import { collection, deleteDoc, doc, getDocs, query, setDoc, updateDoc, where } from '@angular/fire/firestore';
 import { Estudiante } from '../../shared/models/estudiante.model';
 import { FirestoreCollectionService } from '../../shared/services/firestore.service';
-import { CARRERAS } from '../../shared/services/mock-data.service';
+import { CatalogosService } from '../../shared/services/catalogos.service';
 
 @Injectable({ providedIn: 'root' })
 export class EstudiantesService extends FirestoreCollectionService<Estudiante> {
+  private readonly catalogos = inject(CatalogosService);
   /** Lista reactiva — se actualiza automáticamente cuando Firestore cambia */
   readonly estudiantes = toSignal(this.getAll(), { initialValue: [] as Estudiante[] });
 
@@ -164,6 +165,6 @@ export class EstudiantesService extends FirestoreCollectionService<Estudiante> {
   }
 
   getCarreras(): string[] {
-    return CARRERAS;
+    return this.catalogos.carreras();
   }
 }

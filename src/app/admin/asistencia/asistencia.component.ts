@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Firestore, collection, collectionData, query, orderBy } from '@angular/fire/firestore';
 import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
-import { ASISTENCIA_CURSOS } from '../../shared/services/mock-data.service';
+import { CatalogosService } from '../../shared/services/catalogos.service';
 import { EstudianteAsistencia } from '../../shared/services/mock-data.service';
 
 const ITEMS_PER_PAGE = 8;
@@ -148,9 +148,10 @@ interface SesionAsistencia {
 })
 export class AdminAsistenciaComponent {
   private readonly firestore = inject(Firestore);
+  private readonly catalogos = inject(CatalogosService);
 
   readonly ITEMS_PER_PAGE = ITEMS_PER_PAGE;
-  readonly cursos = ASISTENCIA_CURSOS;
+  get cursos(): string[] { return this.catalogos.cursosTodos(); }
 
   readonly filterCurso = signal('');
   readonly filterFecha = signal('');
