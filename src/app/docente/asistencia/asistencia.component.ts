@@ -7,8 +7,39 @@ import { AsistenciaService } from '../services/asistencia.service';
 import { ToastService } from '../../shared/components/toast/toast.service';
 import { HorariosService } from '../../admin/services/horarios.service';
 import { AuthService } from '../../auth/services/auth.service';
+import { Horario } from '../../shared/models/horario.model';
 
 const DIAS_SEMANA = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'] as const;
+const SEMANAS_VISIBLES = 4;
+
+interface ClaseBase {
+  fecha: string;
+  diaLabel: string;
+  diaCorto: string;
+  esHoy: boolean;
+  esPasada: boolean;
+  horario: Horario;
+}
+
+interface ClaseSemana extends ClaseBase {
+  registrada: boolean;
+  habilitada: boolean;
+}
+
+interface SemanaBase {
+  inicio: string;
+  fin: string;
+  label: string;
+  clases: ClaseBase[];
+}
+
+interface SemanaAsistencia extends SemanaBase {
+  esActual: boolean;
+  esPasada: boolean;
+  expandible: boolean;
+  registradas: number;
+  clases: ClaseSemana[];
+}
 
 function getTodayString(): string {
   const d = new Date();
@@ -21,6 +52,15 @@ function getTodayString(): string {
 function formatFechaLarga(fecha: string): string {
   const d = new Date(fecha + 'T12:00:00');
   return d.toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
+function formatFecha(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+function formatRangoSemana(inicio: Date, fin: Date): string {
+  const opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long' };
+  return `Semana del ${inicio.toLocaleDateString('es-PE', opts)} al ${fin.toLocaleDateString('es-PE', opts)}`;
 }
 
 function getDocId(fecha: string, curso: string, grupo: string): string {
@@ -47,94 +87,146 @@ function getDocId(fecha: string, curso: string, grupo: string): string {
 
           <section class="space-y-md">
             <h2 class="font-label-md text-label-md text-primary uppercase tracking-wider font-bold">
-              Clases de esta semana
+              Últimas {{ semanasVisibles }} semanas
             </h2>
 
-            @if (clasesSemana().length === 0) {
+            @if (semanas().length === 0) {
               <div class="bg-surface-container-lowest rounded-xl shadow-md border border-outline-variant/10 p-lg text-on-surface-variant">
-                <p class="font-label-md text-label-md font-bold mb-xs">No tienes clases programadas esta semana</p>
+                <p class="font-label-md text-label-md font-bold mb-xs">No tienes clases programadas en este periodo</p>
                 <p class="font-body-sm text-body-sm">Cuando el administrador te asigne horarios, aparecerán aquí.</p>
               </div>
             } @else {
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
-                @for (c of clasesSemana(); track c.fecha + c.horario.id) {
-                  <div
-                    class="bg-surface-container-lowest rounded-xl shadow-md border p-md flex flex-col gap-sm transition-all"
-                    [class.border-primary/30]="c.habilitada"
-                    [class.border-outline-variant/10]="!c.habilitada"
-                    [class.opacity-80]="!c.habilitada"
-                  >
-                    <div class="flex items-start justify-between gap-sm">
+              <div class="space-y-sm">
+                @for (s of semanas(); track s.inicio) {
+                  <div class="bg-surface-container-lowest rounded-xl shadow-sm border border-outline-variant/10 overflow-hidden"
+                       [class.border-primary/30]="semanaExpandida() === s.inicio">
+                    <button
+                      type="button"
+                      class="w-full p-md flex items-center justify-between gap-sm text-left transition-colors"
+                      [class.hover:bg-surface-container-low]="s.expandible"
+                      [class.cursor-not-allowed]="!s.expandible"
+                      [class.opacity-60]="!s.expandible"
+                      [disabled]="!s.expandible"
+                      (click)="toggleSemana(s.inicio)"
+                    >
                       <div class="min-w-0">
-                        <p class="font-headline-sm text-headline-sm text-primary font-bold truncate">{{ c.horario.curso }}</p>
-                        <p class="font-body-sm text-body-sm text-on-surface-variant capitalize">
-                          {{ c.diaLabel }} · {{ c.horario.horaInicio }} - {{ c.horario.horaFin }}
-                        </p>
+                        <p class="font-label-md text-label-md text-primary font-bold">{{ s.label }}</p>
                         <p class="font-body-sm text-body-sm text-on-surface-variant">
-                          Grupo {{ c.horario.grupo }}@if (c.horario.aula) { · Aula {{ c.horario.aula }} }
+                          {{ s.clases.length }} clase(s) · {{ s.registradas }} registradas
                         </p>
                       </div>
-                      @if (c.registrada) {
-                        <span class="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-green-100 text-green-800 font-label-sm text-label-sm">
-                          Registrada
+                      <div class="flex items-center gap-sm shrink-0">
+                        @if (s.esActual) {
+                          <span class="shrink-0 inline-flex items-center px-2 py-1 rounded-full bg-primary/10 text-primary font-label-sm text-label-sm">
+                            Actual
+                          </span>
+                        } @else if (s.esPasada) {
+                          <span class="shrink-0 inline-flex items-center px-2 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">
+                            Pasada
+                          </span>
+                        } @else {
+                          <span class="shrink-0 inline-flex items-center px-2 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">
+                            Próxima
+                          </span>
+                        }
+                        <span class="material-symbols-outlined text-[20px] text-on-surface-variant">
+                          {{ semanaExpandida() === s.inicio ? 'expand_less' : 'expand_more' }}
                         </span>
-                      } @else if (c.esHoy) {
-                        <span class="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-green-100 text-green-800 font-label-sm text-label-sm">
-                          Hoy
-                        </span>
-                      } @else if (c.esPasada) {
-                        <span class="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-amber-100 text-amber-800 font-label-sm text-label-sm">
-                          Pendiente
-                        </span>
-                      } @else {
-                        <span class="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">
-                          {{ c.diaCorto }}
-                        </span>
-                      }
-                    </div>
+                      </div>
+                    </button>
 
-                    <div class="mt-sm flex flex-wrap gap-2">
-                      @if (c.registrada) {
-                        <button
-                          type="button"
-                          class="px-md py-sm bg-surface-container-low text-primary border border-primary/30 font-label-md text-label-md rounded-lg hover:bg-primary/5 transition-all flex items-center justify-center gap-xs"
-                          (click)="verSesion(c.horario.id!, c.fecha)"
-                        >
-                          <span class="material-symbols-outlined text-[18px]">visibility</span>
-                          Ver
-                        </button>
-                      }
-                      @if (c.habilitada && !c.registrada) {
-                        <button
-                          type="button"
-                          class="px-md py-sm bg-primary text-on-primary font-label-md text-label-md rounded-lg hover:bg-primary/90 transition-all shadow-sm flex items-center justify-center gap-xs"
-                          (click)="iniciarSesion(c.horario.id!, c.fecha)"
-                        >
-                          <span class="material-symbols-outlined text-[18px]">how_to_reg</span>
-                          {{ c.esHoy ? 'Llamar asistencia' : 'Registrar asistencia' }}
-                        </button>
-                      }
-                      @if (c.registrada && c.esHoy && dentroDeHoraClase(c.horario)) {
-                        <button
-                          type="button"
-                          class="px-md py-sm bg-primary text-on-primary font-label-md text-label-md rounded-lg hover:bg-primary/90 transition-all shadow-sm flex items-center justify-center gap-xs"
-                          (click)="iniciarSesion(c.horario.id!, c.fecha)"
-                        >
-                          <span class="material-symbols-outlined text-[18px]">edit</span>
-                          Editar
-                        </button>
-                      }
-                      @if (!c.habilitada && !c.registrada) {
-                        <button
-                          type="button"
-                          disabled
-                          class="px-md py-sm bg-surface-container text-on-surface-variant font-label-md text-label-md rounded-lg border border-outline-variant/30 cursor-not-allowed opacity-70 flex items-center justify-center gap-xs"
-                        >
-                          <span class="material-symbols-outlined text-[18px]">how_to_reg</span>
-                          Disponible el {{ c.diaCorto }}
-                        </button>
-                      }
-                    </div>
+                    @if (s.expandible && semanaExpandida() === s.inicio) {
+                      <div class="px-md pb-md">
+                        @if (s.clases.length === 0) {
+                          <p class="font-body-sm text-body-sm text-on-surface-variant bg-surface-container rounded-lg px-md py-sm">
+                            No tienes clases programadas en esta semana.
+                          </p>
+                        } @else {
+                          <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+                            @for (c of s.clases; track c.fecha + c.horario.id) {
+                              <div
+                                class="bg-surface-container-lowest rounded-xl shadow-md border p-md flex flex-col gap-sm transition-all"
+                                [class.border-primary/30]="c.habilitada"
+                                [class.border-outline-variant/10]="!c.habilitada"
+                                [class.opacity-80]="!c.habilitada"
+                              >
+                                <div class="flex items-start justify-between gap-sm">
+                                  <div class="min-w-0">
+                                    <p class="font-headline-sm text-headline-sm text-primary font-bold truncate">{{ c.horario.curso }}</p>
+                                    <p class="font-body-sm text-body-sm text-on-surface-variant capitalize">
+                                      {{ c.diaLabel }} · {{ c.horario.horaInicio }} - {{ c.horario.horaFin }}
+                                    </p>
+                                    <p class="font-body-sm text-body-sm text-on-surface-variant">
+                                      Grupo {{ c.horario.grupo }}@if (c.horario.aula) { · Aula {{ c.horario.aula }} }
+                                    </p>
+                                  </div>
+                                  @if (c.registrada) {
+                                    <span class="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-green-100 text-green-800 font-label-sm text-label-sm">
+                                      Registrada
+                                    </span>
+                                  } @else if (c.esHoy) {
+                                    <span class="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-green-100 text-green-800 font-label-sm text-label-sm">
+                                      Hoy
+                                    </span>
+                                  } @else if (c.esPasada) {
+                                    <span class="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-amber-100 text-amber-800 font-label-sm text-label-sm">
+                                      Pendiente
+                                    </span>
+                                  } @else {
+                                    <span class="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">
+                                      {{ c.diaCorto }}
+                                    </span>
+                                  }
+                                </div>
+
+                                <div class="mt-sm flex flex-wrap gap-2">
+                                  @if (c.registrada) {
+                                    <button
+                                      type="button"
+                                      class="px-md py-sm bg-surface-container-low text-primary border border-primary/30 font-label-md text-label-md rounded-lg hover:bg-primary/5 transition-all flex items-center justify-center gap-xs"
+                                      (click)="verSesion(c.horario.id!, c.fecha)"
+                                    >
+                                      <span class="material-symbols-outlined text-[18px]">visibility</span>
+                                      Ver
+                                    </button>
+                                  }
+                                  @if (c.habilitada && !c.registrada) {
+                                    <button
+                                      type="button"
+                                      class="px-md py-sm bg-primary text-on-primary font-label-md text-label-md rounded-lg hover:bg-primary/90 transition-all shadow-sm flex items-center justify-center gap-xs"
+                                      (click)="iniciarSesion(c.horario.id!, c.fecha)"
+                                    >
+                                      <span class="material-symbols-outlined text-[18px]">how_to_reg</span>
+                                      {{ c.esHoy ? 'Llamar asistencia' : 'Registrar asistencia' }}
+                                    </button>
+                                  }
+                                  @if (c.registrada && c.esHoy && dentroDeHoraClase(c.horario)) {
+                                    <button
+                                      type="button"
+                                      class="px-md py-sm bg-primary text-on-primary font-label-md text-label-md rounded-lg hover:bg-primary/90 transition-all shadow-sm flex items-center justify-center gap-xs"
+                                      (click)="iniciarSesion(c.horario.id!, c.fecha)"
+                                    >
+                                      <span class="material-symbols-outlined text-[18px]">edit</span>
+                                      Editar
+                                    </button>
+                                  }
+                                  @if (!c.habilitada && !c.registrada) {
+                                    <button
+                                      type="button"
+                                      disabled
+                                      class="px-md py-sm bg-surface-container text-on-surface-variant font-label-md text-label-md rounded-lg border border-outline-variant/30 cursor-not-allowed opacity-70 flex items-center justify-center gap-xs"
+                                    >
+                                      <span class="material-symbols-outlined text-[18px]">how_to_reg</span>
+                                      Disponible el {{ c.diaCorto }}
+                                    </button>
+                                  }
+                                </div>
+                              </div>
+                            }
+                          </div>
+                        }
+                      </div>
+                    }
                   </div>
                 }
               </div>
@@ -349,6 +441,8 @@ export class AsistenciaComponent {
 
   readonly hoy = getTodayString();
   readonly fechaHoyLarga = formatFechaLarga(this.hoy);
+  readonly semanasVisibles = SEMANAS_VISIBLES;
+  readonly semanaExpandida = signal(formatFecha(this.getInicioSemana(new Date())));
 
   readonly docenteCodigo = computed(() => this.auth.getUsuario()?.username ?? '');
 
@@ -358,70 +452,94 @@ export class AsistenciaComponent {
     return this.horariosService.horarios().filter((h) => h.docenteCodigo.replace(/^#/, '') === cod);
   });
 
-  private readonly clasesSemanaBase = computed(() => {
+  private readonly clasesSemanaBase = computed<SemanaBase[]>(() => {
     this.refreshSemana();
     const horarios = this.horariosDocente();
     const hoy = this.hoy;
-    const inicioSemana = this.getInicioSemana(new Date());
-    const resultado: Array<{
-      fecha: string;
-      diaLabel: string;
-      diaCorto: string;
-      esHoy: boolean;
-      esPasada: boolean;
-      horario: (typeof horarios)[number];
-    }> = [];
+    const inicioGeneral = this.getInicioSemana(new Date());
+    inicioGeneral.setDate(inicioGeneral.getDate() - (SEMANAS_VISIBLES - 1) * 7);
 
-    for (let i = 0; i < 7; i++) {
-      const d = new Date(inicioSemana);
-      d.setDate(inicioSemana.getDate() + i);
-      const fecha = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      const dia = DIAS_SEMANA[d.getDay()];
-      const diaLabel = d.toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' });
-      const diaCorto = d.toLocaleDateString('es-PE', { weekday: 'short', day: 'numeric' });
-      const delDia = horarios
-        .filter((h) => h.diaSemana === dia)
-        .sort((a, b) => a.horaInicio.localeCompare(b.horaInicio));
+    const semanas: SemanaBase[] = [];
+    for (let s = 0; s < SEMANAS_VISIBLES; s++) {
+      const inicio = new Date(inicioGeneral);
+      inicio.setDate(inicioGeneral.getDate() + s * 7);
+      const fin = new Date(inicio);
+      fin.setDate(inicio.getDate() + 6);
+      const clases: ClaseBase[] = [];
 
-      for (const h of delDia) {
-        resultado.push({
-          fecha,
-          diaLabel,
-          diaCorto,
-          esHoy: fecha === hoy,
-          esPasada: fecha < hoy,
-          horario: h,
-        });
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(inicio);
+        d.setDate(inicio.getDate() + i);
+        const fecha = formatFecha(d);
+        const dia = DIAS_SEMANA[d.getDay()];
+        const diaLabel = d.toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' });
+        const diaCorto = d.toLocaleDateString('es-PE', { weekday: 'short', day: 'numeric' });
+        const delDia = horarios
+          .filter((h) => h.diaSemana === dia)
+          .sort((a, b) => a.horaInicio.localeCompare(b.horaInicio));
+
+        for (const h of delDia) {
+          clases.push({
+            fecha,
+            diaLabel,
+            diaCorto,
+            esHoy: fecha === hoy,
+            esPasada: fecha < hoy,
+            horario: h,
+          });
+        }
       }
+
+      semanas.push({
+        inicio: formatFecha(inicio),
+        fin: formatFecha(fin),
+        label: formatRangoSemana(inicio, fin),
+        clases,
+      });
     }
 
-    return resultado;
+    return semanas.reverse();
   });
 
-  readonly clasesSemana = toSignal(
+  readonly semanas = toSignal(
     toObservable(this.clasesSemanaBase).pipe(
-      switchMap((base) => {
-        if (base.length === 0) return of([]);
-        return new Promise<Array<any>>((resolve) => {
-          Promise.all(
-            base.map(async (c) => {
-              if (!c.esPasada) {
-                return { ...c, registrada: false, habilitada: c.esHoy };
-              }
-              try {
-                const ref = doc(this.firestore, 'asistencias', getDocId(c.fecha, c.horario.curso, c.horario.grupo));
-                const snap = await getDoc(ref);
-                const registrada = snap.exists();
-                return { ...c, registrada, habilitada: !registrada };
-              } catch {
-                return { ...c, registrada: false, habilitada: true };
-              }
-            })
-          ).then(resolve);
-        });
+      switchMap((semanasBase) => {
+        if (semanasBase.every((s) => s.clases.length === 0)) {
+          return of([] as SemanaAsistencia[]);
+        }
+        const hoy = this.hoy;
+        return Promise.all(
+          semanasBase.map(async (s): Promise<SemanaAsistencia> => {
+            const clases = await Promise.all(
+              s.clases.map(async (c): Promise<ClaseSemana> => {
+                if (!c.esHoy && !c.esPasada) {
+                  return { ...c, registrada: false, habilitada: false };
+                }
+                try {
+                  const ref = doc(this.firestore, 'asistencias', getDocId(c.fecha, c.horario.curso, c.horario.grupo));
+                  const snap = await getDoc(ref);
+                  const registrada = snap.exists();
+                  return { ...c, registrada, habilitada: c.esHoy || !registrada };
+                } catch {
+                  return { ...c, registrada: false, habilitada: c.esHoy };
+                }
+              })
+            );
+            const esActual = hoy >= s.inicio && hoy <= s.fin;
+            const esPasada = s.fin < hoy;
+            return {
+              ...s,
+              esActual,
+              esPasada,
+              expandible: esActual || esPasada,
+              registradas: clases.filter((c) => c.registrada).length,
+              clases,
+            };
+          })
+        );
       })
     ),
-    { initialValue: [] as Array<any> }
+    { initialValue: [] as SemanaAsistencia[] }
   );
 
   readonly diaSemanaFecha = computed(() => {
@@ -516,6 +634,10 @@ export class AsistenciaComponent {
       await this.service.actualizarGrupo(h.grupo);
     }
     this.sesionActiva.set(true);
+  }
+
+  toggleSemana(inicio: string): void {
+    this.semanaExpandida.update((actual) => (actual === inicio ? '' : inicio));
   }
 
   volverASeleccion(): void {
