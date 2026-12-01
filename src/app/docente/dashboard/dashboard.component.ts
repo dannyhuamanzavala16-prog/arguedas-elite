@@ -1,8 +1,8 @@
-﻿import { Component, computed, inject } from '@angular/core';
+﻿import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Firestore, doc, docData } from '@angular/fire/firestore';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { of, switchMap, map } from 'rxjs';
+import { of, switchMap, map, take } from 'rxjs';
 import { AuthService } from '../../auth/services/auth.service';
 import { MaterialesDocenteService } from '../services/materiales.service';
 import { HorariosService } from '../../admin/services/horarios.service';
@@ -96,7 +96,16 @@ interface AsistenciaHoy {
             </div>
           </div>
 
-          @if (horariosHoy().length === 0) {
+          @if (horariosLoading()) {
+            <div class="space-y-sm animate-pulse">
+              @for (i of [1, 2]; track i) {
+                <div class="p-sm rounded-lg bg-surface-container-low space-y-2">
+                  <div class="h-4 bg-on-surface/10 rounded w-2/3"></div>
+                  <div class="h-3 bg-on-surface/10 rounded w-1/2"></div>
+                </div>
+              }
+            </div>
+          } @else if (horariosHoy().length === 0) {
             <div class="flex-1 flex flex-col justify-center gap-sm">
               <span class="inline-flex w-fit items-center gap-1 px-2 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">
                 <span class="material-symbols-outlined text-[16px]">event_busy</span>
@@ -200,6 +209,14 @@ export class DocenteDashboardComponent {
 
   readonly nombre = computed(() => this.auth.getUsuario()?.nombre ?? 'Docente');
   private readonly docenteCodigo = computed(() => this.auth.getUsuario()?.username ?? '');
+  protected readonly horariosLoading = signal(true);
+
+  constructor() {
+    this.horariosService.getAll().pipe(take(1)).subscribe({
+      next: () => this.horariosLoading.set(false),
+      error: () => this.horariosLoading.set(false),
+    });
+  }
 
   readonly fechaHoy = new Date().toLocaleDateString('es-PE', {
     weekday: 'long',

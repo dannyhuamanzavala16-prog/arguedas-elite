@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Firestore, doc, getDoc } from '@angular/fire/firestore';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { of, switchMap } from 'rxjs';
+import { NEVER, of, switchMap, take } from 'rxjs';
 import { AsistenciaService } from '../services/asistencia.service';
 import { ToastService } from '../../shared/components/toast/toast.service';
 import { HorariosService } from '../../admin/services/horarios.service';
@@ -90,14 +90,28 @@ function getDocId(fecha: string, curso: string, grupo: string): string {
               Últimas {{ semanasVisibles }} semanas
             </h2>
 
-            @if (semanas().length === 0) {
+            @if (semanas() === undefined) {
+              <div class="space-y-sm animate-pulse">
+                @for (i of [1, 2, 3, 4]; track i) {
+                  <div class="bg-surface-container-lowest rounded-xl shadow-sm border border-outline-variant/10 p-md">
+                    <div class="flex items-center justify-between gap-sm">
+                      <div class="space-y-2 flex-1">
+                        <div class="h-4 bg-on-surface/10 rounded w-56"></div>
+                        <div class="h-3 bg-on-surface/10 rounded w-36"></div>
+                      </div>
+                      <div class="h-6 bg-on-surface/10 rounded-full w-16"></div>
+                    </div>
+                  </div>
+                }
+              </div>
+            } @else if (semanas()!.length === 0) {
               <div class="bg-surface-container-lowest rounded-xl shadow-md border border-outline-variant/10 p-lg text-on-surface-variant">
                 <p class="font-label-md text-label-md font-bold mb-xs">No tienes clases programadas en este periodo</p>
                 <p class="font-body-sm text-body-sm">Cuando el administrador te asigne horarios, aparecerán aquí.</p>
               </div>
             } @else {
               <div class="space-y-sm">
-                @for (s of semanas(); track s.inicio) {
+                @for (s of semanas()!; track s.inicio) {
                   <div class="bg-surface-container-lowest rounded-xl shadow-sm border border-outline-variant/10 overflow-hidden"
                        [class.border-primary/30]="semanaExpandida() === s.inicio">
                     <button
@@ -450,6 +464,20 @@ export class AsistenciaComponent {
   readonly fechaHoyLarga = formatFechaLarga(this.hoy);
   readonly semanasVisibles = SEMANAS_VISIBLES;
   readonly semanaExpandida = signal(formatFecha(this.getInicioSemana(new Date())));
+  private readonly horariosCargados = signal(false);
+
+  constructor() {
+    this.horariosService.getAll().pipe(take(1)).subscribe({
+      next: () => {
+        this.horariosCargados.set(true);
+        this.refreshSemana.update((v) => v + 1);
+      },
+      error: () => {
+        this.horariosCargados.set(true);
+        this.refreshSemana.update((v) => v + 1);
+      },
+    });
+  }
 
   readonly docenteCodigo = computed(() => this.auth.getUsuario()?.username ?? '');
 
@@ -508,11 +536,11 @@ export class AsistenciaComponent {
     return semanas.reverse();
   });
 
-  readonly semanas = toSignal(
+  readonly semanas = toSignal<SemanaAsistencia[] | undefined>(
     toObservable(this.clasesSemanaBase).pipe(
       switchMap((semanasBase) => {
         if (semanasBase.every((s) => s.clases.length === 0)) {
-          return of([] as SemanaAsistencia[]);
+          return this.horariosCargados() ? of([] as SemanaAsistencia[]) : NEVER;
         }
         const hoy = this.hoy;
         return Promise.all(
@@ -546,7 +574,7 @@ export class AsistenciaComponent {
         );
       })
     ),
-    { initialValue: [] as SemanaAsistencia[] }
+    { initialValue: undefined }
   );
 
   readonly diaSemanaFecha = computed(() => {
