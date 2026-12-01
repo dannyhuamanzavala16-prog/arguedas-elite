@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Firestore, doc, getDoc } from '@angular/fire/firestore';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { NEVER, of, switchMap, take } from 'rxjs';
+import { NEVER, of, switchMap } from 'rxjs';
 import { AsistenciaService } from '../services/asistencia.service';
 import { ToastService } from '../../shared/components/toast/toast.service';
 import { HorariosService } from '../../admin/services/horarios.service';
@@ -299,13 +299,6 @@ function getDocId(fecha: string, curso: string, grupo: string): string {
           </div>
         </div>
 
-        @if (service.aviso()) {
-          <div class="mb-md bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-md flex items-start gap-sm">
-            <span class="material-symbols-outlined text-[20px] mt-0.5">warning</span>
-            <p class="font-body-sm text-body-sm">{{ service.aviso() }}</p>
-          </div>
-        }
-
         <!-- Table -->
         <div class="bg-surface-container-lowest rounded-xl shadow-md border border-outline-variant/10 overflow-hidden">
 
@@ -387,12 +380,6 @@ function getDocId(fecha: string, curso: string, grupo: string): string {
                         />
                       </td>
                     </tr>
-                  } @empty {
-                    <tr>
-                      <td colspan="5" class="text-center py-xl text-on-surface-variant font-body-md text-body-md">
-                        No se encontraron estudiantes
-                      </td>
-                    </tr>
                   }
                 </tbody>
               </table>
@@ -437,8 +424,6 @@ function getDocId(fecha: string, curso: string, grupo: string): string {
                     class="w-full bg-surface-container border border-outline-variant/35 rounded-lg py-2 px-3 text-body-sm outline-none read-only:cursor-default"
                   />
                 </div>
-              } @empty {
-                <div class="p-xl text-center text-on-surface-variant">No se encontraron estudiantes</div>
               }
             }
           </div>
@@ -464,20 +449,6 @@ export class AsistenciaComponent {
   readonly fechaHoyLarga = formatFechaLarga(this.hoy);
   readonly semanasVisibles = SEMANAS_VISIBLES;
   readonly semanaExpandida = signal(formatFecha(this.getInicioSemana(new Date())));
-  private readonly horariosCargados = signal(false);
-
-  constructor() {
-    this.horariosService.getAll().pipe(take(1)).subscribe({
-      next: () => {
-        this.horariosCargados.set(true);
-        this.refreshSemana.update((v) => v + 1);
-      },
-      error: () => {
-        this.horariosCargados.set(true);
-        this.refreshSemana.update((v) => v + 1);
-      },
-    });
-  }
 
   readonly docenteCodigo = computed(() => this.auth.getUsuario()?.username ?? '');
 
@@ -536,11 +507,19 @@ export class AsistenciaComponent {
     return semanas.reverse();
   });
 
+  /** El gate depende del perfil de auth, no de una lectura única de Firestore:
+   *  getAll().take(1) podía completarse antes de que los signals atados al uid
+   *  tuvieran datos y dejaba el estado vacío colgado hasta recargar. */
+  private readonly semanasInput = computed(() => ({
+    base: this.clasesSemanaBase(),
+    authListo: this.auth.isLoaded(),
+  }));
+
   readonly semanas = toSignal<SemanaAsistencia[] | undefined>(
-    toObservable(this.clasesSemanaBase).pipe(
-      switchMap((semanasBase) => {
+    toObservable(this.semanasInput).pipe(
+      switchMap(({ base: semanasBase, authListo }) => {
         if (semanasBase.every((s) => s.clases.length === 0)) {
-          return this.horariosCargados() ? of([] as SemanaAsistencia[]) : NEVER;
+          return authListo ? of([] as SemanaAsistencia[]) : NEVER;
         }
         const hoy = this.hoy;
         return Promise.all(

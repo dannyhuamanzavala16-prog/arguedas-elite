@@ -55,10 +55,6 @@ export class AsistenciaService {
   private readonly _syncStatus = signal<'sin cambios' | 'pendiente' | 'guardando' | 'guardado' | 'error'>('sin cambios');
   readonly syncStatus = this._syncStatus.asReadonly();
 
-  /** Aviso cuando no hay estudiantes válidos para la sesión */
-  private readonly _aviso = signal('');
-  readonly aviso = this._aviso.asReadonly();
-
   /** Cambios locales pendientes de guardar */
   private localRevision = 0;
 
@@ -91,11 +87,6 @@ export class AsistenciaService {
                 return true;
               });
 
-              let aviso = '';
-              if (!registrada && filtrados.length === 0) {
-                aviso = `No se encontraron estudiantes para ${curso} - ${grupo}. Verifica el grupo y los cursos asignados.`;
-              }
-
               const lista: EstudianteAsistencia[] = registrada
                 ? (data.estudiantes as any[]).map((e) => ({
                     id: e.id,
@@ -109,23 +100,21 @@ export class AsistenciaService {
                     presente: null,
                     nota: '',
                   }));
-              return { lista, registrada, aviso };
+              return { lista, registrada };
             })
           );
         })
       )
       .subscribe({
-        next: ({ lista, registrada, aviso }) => {
+        next: ({ lista, registrada }) => {
           if (this.localRevision === 0) {
             this._estudiantes.set(lista);
           }
           this._registrada.set(registrada);
-          this._aviso.set(aviso ?? '');
           this._loading.set(false);
         },
         error: (err) => {
           console.error('Error loading attendance data:', err);
-          this._aviso.set('Error al cargar la asistencia.');
           this._loading.set(false);
         },
       });
