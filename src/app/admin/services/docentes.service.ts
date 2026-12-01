@@ -1,16 +1,53 @@
-import { Injectable } from '@angular/core';
+import { Injectable, computed, inject } from '@angular/core';
 import { initializeApp, deleteApp, getApp } from 'firebase/app';
 import { getAuth, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
 import { collection, deleteDoc, doc, getDocs, query, setDoc, updateDoc, where } from '@angular/fire/firestore';
-import { Docente } from '../../shared/models/docente.model';
+import { CursoAsignado, Docente } from '../../shared/models/docente.model';
 import { FirestoreCollectionService } from '../../shared/services/firestore.service';
+import { CatalogosService } from '../../shared/services/catalogos.service';
 
 @Injectable({ providedIn: 'root' })
 export class DocentesService extends FirestoreCollectionService<Docente> {
-  readonly docentes = this.collectionSignal([]);
+  private readonly catalogos = inject(CatalogosService);
+  private readonly rawDocentes = this.collectionSignal([]);
+  readonly docentes = computed(() => this.rawDocentes().map((d) => this.normalizarDocente(d)));
 
   constructor() {
     super('docentes');
+  }
+
+  private normalizarDocente(docente: Docente): Docente {
+    return { ...docente, cursos: this.normalizarCursos(docente.cursos as any) };
+  }
+
+  private normalizarCursos(cursos: any): CursoAsignado[] {
+    if (!Array.isArray(cursos)) return [];
+    const cat = this.catalogos.catalogos();
+    const out: CursoAsignado[] = [];
+    for (const item of cursos) {
+      if (typeof item === 'string') {
+        const curso = item.trim();
+        if (!curso) continue;
+        const grupos = Object.entries(cat.cursosPorGrupo)
+          .filter(([, lista]) => lista.includes(curso))
+          .map(([grupo]) => grupo);
+        if (grupos.length === 1) out.push({ curso, grupo: grupos[0] });
+        else if (grupos.length > 1) out.push({ curso, grupo: '' }); // legacy ambiguo: requiere edición
+        else out.push({ curso, grupo: '' });
+      } else if (item && typeof item === 'object' && typeof item.curso === 'string') {
+        const curso = item.curso.trim();
+        const grupo = typeof item.grupo === 'string' ? item.grupo.trim() : '';
+        if (curso) out.push({ curso, grupo });
+      }
+    }
+    // dedupe por curso+grupo
+    const seen = new Set<string>();
+    return out.filter((a) => {
+      const k = `${a.curso}__${a.grupo}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
   }
 
   private obtenerNumerosUsados(list: Docente[]): Set<number> {

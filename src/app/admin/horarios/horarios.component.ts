@@ -101,7 +101,20 @@ export class AdminHorariosComponent {
   });
 
   cursosDeDocente(codigo: string): string[] {
-    return this.docentes().find((d) => d.codigo === codigo)?.cursos ?? [];
+    const cursos = this.docentes().find((d) => d.codigo === codigo)?.cursos ?? [];
+    return [...new Set(cursos.map((c: any) => typeof c === 'string' ? c : c.curso).filter(Boolean))];
+  }
+
+  gruposParaCursoDocente(docenteCodigo: string, curso: string): string[] {
+    if (!curso) return this.grupos;
+    const docente = this.docentes().find((d) => d.codigo === docenteCodigo);
+    const asignaciones = (docente?.cursos ?? []) as any[];
+    const grupos = asignaciones
+      .filter((c) => (typeof c === 'string' ? c === curso : c.curso === curso))
+      .map((c) => (typeof c === 'string' ? '' : c.grupo))
+      .filter((g): g is string => !!g);
+    if (grupos.length > 0) return [...new Set(grupos)];
+    return this.gruposParaCurso(curso);
   }
 
   gruposParaCurso(curso: string): string[] {
@@ -119,9 +132,17 @@ export class AdminHorariosComponent {
       return `El curso "${curso}" no pertenece a ${grupo}.`;
     }
 
-    const cursosDocente = this.cursosDeDocente(docenteCodigo);
-    if (!cursosDocente.includes(curso)) {
+    const docente = this.docentes().find((d) => d.codigo === docenteCodigo);
+    const asignaciones = (docente?.cursos ?? []) as any[];
+    const dictaCurso = asignaciones.some((c) => (typeof c === 'string' ? c === curso : c.curso === curso));
+    if (!dictaCurso) {
       return `El docente seleccionado no dicta "${curso}".`;
+    }
+    const dictaEnGrupo = asignaciones.some((c) =>
+      typeof c === 'string' ? c === curso : c.curso === curso && (c.grupo === grupo || !c.grupo),
+    );
+    if (!dictaEnGrupo) {
+      return `El docente no tiene asignado "${curso}" en ${grupo}.`;
     }
 
     const aulaEsperada = cat.aulaPorGrupo[grupo];
@@ -180,7 +201,7 @@ export class AdminHorariosComponent {
 
   onBloqueCursoChange(bloque: Bloque, curso: string): void {
     bloque.curso = curso;
-    const grupos = this.gruposParaCurso(curso);
+    const grupos = this.gruposParaCursoDocente(this.formDocenteCodigo, curso);
     const grupoValido = bloque.grupo && grupos.includes(bloque.grupo) ? bloque.grupo : '';
     const grupo = grupos.length === 1 ? grupos[0] : grupoValido;
     bloque.grupo = grupo;
@@ -238,7 +259,7 @@ export class AdminHorariosComponent {
 
   onNuevoCursoChange(curso: string): void {
     this.nuevoCurso = curso;
-    const grupos = this.gruposParaCurso(curso);
+    const grupos = this.gruposParaCursoDocente(this.detalleGrupo?.docenteCodigo ?? '', curso);
     const grupoValido = this.nuevoGrupo && grupos.includes(this.nuevoGrupo) ? this.nuevoGrupo : '';
     const grupo = grupos.length === 1 ? grupos[0] : grupoValido;
     this.nuevoGrupo = grupo;
@@ -281,7 +302,7 @@ export class AdminHorariosComponent {
 
   onEditCursoChange(curso: string): void {
     this.editCurso = curso;
-    const grupos = this.gruposParaCurso(curso);
+    const grupos = this.gruposParaCursoDocente(this.detalleGrupo?.docenteCodigo ?? '', curso);
     const grupoValido = this.editGrupo && grupos.includes(this.editGrupo) ? this.editGrupo : '';
     const grupo = grupos.length === 1 ? grupos[0] : grupoValido;
     this.editGrupo = grupo;

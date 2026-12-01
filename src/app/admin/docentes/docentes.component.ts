@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { combineLatest, Subscription } from 'rxjs';
 import { take } from 'rxjs/operators';
 import { DocentesService } from '../services/docentes.service';
-import { Docente } from '../../shared/models/docente.model';
+import { CursoAsignado, Docente } from '../../shared/models/docente.model';
 import { ModalComponent } from '../../shared/components/modal/modal.component';
 import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
 import { ConfirmService } from '../../shared/components/confirm/confirm.service';
@@ -161,8 +161,8 @@ const ROWS_PER_PAGE = 7;
                   <td class="px-md py-md font-body-md text-body-md">{{ doc.especialidad }}</td>
                     <td class="px-md py-md">
                       <div class="flex flex-wrap gap-1">
-                        @for (c of doc.cursos; track c) {
-                          <span class="px-xs py-[2px] bg-secondary-container text-on-secondary-container rounded text-label-sm font-label-sm">{{ c }}</span>
+                        @for (c of doc.cursos; track c.curso + '-' + c.grupo) {
+                          <span class="px-xs py-[2px] bg-secondary-container text-on-secondary-container rounded text-label-sm font-label-sm">{{ c.curso }} ({{ c.grupo }})</span>
                         }
                       </div>
                     </td>
@@ -247,8 +247,8 @@ const ROWS_PER_PAGE = 7;
                 <div class="pl-[52px] space-y-1">
                   <p class="font-label-sm text-label-sm text-on-surface-variant">Cursos</p>
                   <div class="flex flex-wrap gap-1">
-                    @for (c of doc.cursos; track c) {
-                      <span class="px-xs py-[2px] bg-secondary-container text-on-secondary-container rounded text-label-sm font-label-sm">{{ c }}</span>
+                    @for (c of doc.cursos; track c.curso + '-' + c.grupo) {
+                      <span class="px-xs py-[2px] bg-secondary-container text-on-secondary-container rounded text-label-sm font-label-sm">{{ c.curso }} ({{ c.grupo }})</span>
                     } @empty {
                       <span class="text-on-surface-variant italic text-body-sm">—</span>
                     }
@@ -360,8 +360,8 @@ const ROWS_PER_PAGE = 7;
                         <label class="flex items-center gap-2 font-body-sm text-body-sm text-on-surface cursor-pointer">
                           <input
                             type="checkbox"
-                            [checked]="formCursos.includes(curso)"
-                            (change)="toggleCurso(curso, $any($event.target).checked)"
+                            [checked]="isCursoSeleccionado(curso, grupo[0])"
+                            (change)="toggleCurso(curso, grupo[0], $any($event.target).checked)"
                             class="accent-primary"
                           />
                           <span>{{ curso }}</span>
@@ -445,7 +445,7 @@ export class DocentesComponent implements OnDestroy {
 
   formNombre = '';
   formEspecialidad = '';
-  formCursos: string[] = [];
+  formCursos: CursoAsignado[] = [];
   formEstado: 'Activo' | 'Pendiente' = 'Activo';
   formTelefono = '';
   editandoCodigo: string | null = null;
@@ -462,11 +462,17 @@ export class DocentesComponent implements OnDestroy {
   readonly especialidades = computed(() => this.service.getEspecialidades());
   readonly cursosPorGrupo = computed(() => Object.entries(this.catalogos.cursosPorGrupo()));
 
-  toggleCurso(curso: string, checked: boolean): void {
+  isCursoSeleccionado(curso: string, grupo: string): boolean {
+    return this.formCursos.some((c) => c.curso === curso && c.grupo === grupo);
+  }
+
+  toggleCurso(curso: string, grupo: string, checked: boolean): void {
     if (checked) {
-      if (!this.formCursos.includes(curso)) this.formCursos = [...this.formCursos, curso];
+      if (!this.isCursoSeleccionado(curso, grupo)) {
+        this.formCursos = [...this.formCursos, { curso, grupo }];
+      }
     } else {
-      this.formCursos = this.formCursos.filter((c) => c !== curso);
+      this.formCursos = this.formCursos.filter((c) => !(c.curso === curso && c.grupo === grupo));
     }
   }
 

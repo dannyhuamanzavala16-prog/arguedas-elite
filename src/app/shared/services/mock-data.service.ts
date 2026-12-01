@@ -107,12 +107,12 @@ export const ESTUDIANTES_MOCK: Estudiante[] = [
 // ─── ADMIN: DOCENTES ───
 
 export const DOCENTES_MOCK: Docente[] = [
-  { codigo: '#DOC-2025-001', nombre: 'Ana Rojas', email: 'ana.rojas@elite.edu', especialidad: 'Matemáticas', cursos: ['Álgebra', 'Trigonometría'], estado: 'Activo' },
-  { codigo: '#DOC-2025-002', nombre: 'Carlos López', email: 'carlos.lopez@elite.edu', especialidad: 'Física', cursos: ['Física General', 'Física Avanzada'], estado: 'Activo' },
-  { codigo: '#DOC-2025-003', nombre: 'María García', email: 'maria.garcia@elite.edu', especialidad: 'Lenguaje', cursos: ['Lenguaje I', 'Literatura'], estado: 'Activo' },
-  { codigo: '#DOC-2025-004', nombre: 'José Martínez', email: 'jose.martinez@elite.edu', especialidad: 'Historia', cursos: ['Historia Universal', 'Historia del Perú'], estado: 'Pendiente' },
-  { codigo: '#DOC-2025-005', nombre: 'Rosa Huamán', email: 'rosa.h@elite.edu', especialidad: 'Biología', cursos: ['Biología General', 'Anatomía'], estado: 'Activo' },
-  { codigo: '#DOC-2025-006', nombre: 'Pedro Sánchez', email: 'pedro.sanchez@elite.edu', especialidad: 'Química', cursos: ['Química General', 'Química Orgánica'], estado: 'Activo' },
+  { codigo: '#DOC-2025-001', nombre: 'Ana Rojas', email: 'ana.rojas@elite.edu', especialidad: 'Matemáticas', cursos: [{ curso: 'Álgebra', grupo: 'Grupo A' }, { curso: 'Trigonometría', grupo: 'Grupo A' }], estado: 'Activo' },
+  { codigo: '#DOC-2025-002', nombre: 'Carlos López', email: 'carlos.lopez@elite.edu', especialidad: 'Física', cursos: [{ curso: 'Física', grupo: 'Grupo A' }], estado: 'Activo' },
+  { codigo: '#DOC-2025-003', nombre: 'María García', email: 'maria.garcia@elite.edu', especialidad: 'Lenguaje', cursos: [{ curso: 'Competencia Lingüística', grupo: 'Grupo A' }], estado: 'Activo' },
+  { codigo: '#DOC-2025-004', nombre: 'José Martínez', email: 'jose.martinez@elite.edu', especialidad: 'Historia', cursos: [{ curso: 'Historia', grupo: 'Grupo A' }], estado: 'Pendiente' },
+  { codigo: '#DOC-2025-005', nombre: 'Rosa Huamán', email: 'rosa.h@elite.edu', especialidad: 'Biología', cursos: [{ curso: 'Biología', grupo: 'Grupo B' }], estado: 'Activo' },
+  { codigo: '#DOC-2025-006', nombre: 'Pedro Sánchez', email: 'pedro.sanchez@elite.edu', especialidad: 'Química', cursos: [{ curso: 'Química', grupo: 'Grupo A' }, { curso: 'Química', grupo: 'Grupo B' }], estado: 'Activo' },
 ];
 
 // ─── ADMIN: MATERIALES ───

@@ -1,3 +1,8 @@
+export interface CursoAsignado {
+  curso: string;
+  grupo: string;
+}
+
 export interface Docente {
   id?: string;
   createdAt?: string;
@@ -5,7 +10,7 @@ export interface Docente {
   nombre: string;
   email: string;
   especialidad: string;
-  cursos: string[];
+  cursos: CursoAsignado[];
   estado: 'Activo' | 'Pendiente';
   foto?: string;
   telefono?: string;

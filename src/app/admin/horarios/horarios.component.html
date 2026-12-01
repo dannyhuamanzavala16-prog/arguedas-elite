@@ -158,7 +158,7 @@
                         [class.border-outline-variant]="!(formSubmitted && !b.grupo.trim())"
                       >
                         <option value="">{{ b.curso ? 'Seleccionar grupo...' : 'Selecciona un curso primero' }}</option>
-                        @for (g of gruposParaCurso(b.curso); track g) {
+                        @for (g of gruposParaCursoDocente(formDocenteCodigo, b.curso); track g) {
                           <option [value]="g">{{ g }}</option>
                         }
                       </select>
@@ -268,7 +268,7 @@
                       <td class="px-3 py-2">
                         <select [(ngModel)]="editGrupo" (ngModelChange)="editAula = catalogos.aulaPorGrupo()[$event] || ''" [name]="'editGrupo_'+item.id" class="border border-outline-variant rounded px-2 py-1 text-body-sm w-full">
                           <option value="">Seleccionar...</option>
-                          @for (g of gruposParaCurso(editCurso); track g) { <option [value]="g">{{ g }}</option> }
+                          @for (g of gruposParaCursoDocente(detalleGrupo.docenteCodigo, editCurso); track g) { <option [value]="g">{{ g }}</option> }
                         </select>
                       </td>
                       <td class="px-3 py-2">
@@ -317,7 +317,7 @@
                     <td class="px-3 py-2">
                       <select [(ngModel)]="nuevoGrupo" (ngModelChange)="nuevoAula = catalogos.aulaPorGrupo()[$event] || ''" name="nuevoGrupo" class="border border-outline-variant rounded px-2 py-1 text-body-sm w-full">
                         <option value="">Seleccionar...</option>
-                        @for (g of gruposParaCurso(nuevoCurso); track g) { <option [value]="g">{{ g }}</option> }
+                        @for (g of gruposParaCursoDocente(detalleGrupo.docenteCodigo, nuevoCurso); track g) { <option [value]="g">{{ g }}</option> }
                       </select>
                     </td>
                     <td class="px-3 py-2">
