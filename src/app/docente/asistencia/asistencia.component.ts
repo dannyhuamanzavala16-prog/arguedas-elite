@@ -285,6 +285,13 @@ function getDocId(fecha: string, curso: string, grupo: string): string {
           </div>
         </div>
 
+        @if (service.aviso()) {
+          <div class="mb-md bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-md flex items-start gap-sm">
+            <span class="material-symbols-outlined text-[20px] mt-0.5">warning</span>
+            <p class="font-body-sm text-body-sm">{{ service.aviso() }}</p>
+          </div>
+        }
+
         <!-- Table -->
         <div class="bg-surface-container-lowest rounded-xl shadow-md border border-outline-variant/10 overflow-hidden">
 

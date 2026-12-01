@@ -6,7 +6,7 @@ import { Horario } from '../../shared/models/horario.model';
 import { ModalComponent } from '../../shared/components/modal/modal.component';
 import { ConfirmService } from '../../shared/components/confirm/confirm.service';
 import { ToastService } from '../../shared/components/toast/toast.service';
-import { CatalogosService, getGrupoPorCurso } from '../../shared/services/catalogos.service';
+import { CatalogosService } from '../../shared/services/catalogos.service';
 
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'] as const;
 type Bloque = { inicio: string; fin: string; curso: string; grupo: string; aula: string };
@@ -22,7 +22,7 @@ export class AdminHorariosComponent {
   private readonly docentesService = inject(DocentesService);
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
-  private readonly catalogos = inject(CatalogosService);
+  readonly catalogos = inject(CatalogosService);
 
   readonly horarios = this.service.horarios;
   readonly docentes = this.docentesService.docentes;
@@ -104,6 +104,34 @@ export class AdminHorariosComponent {
     return this.docentes().find((d) => d.codigo === codigo)?.cursos ?? [];
   }
 
+  gruposParaCurso(curso: string): string[] {
+    if (!curso) return this.grupos;
+    const cat = this.catalogos.catalogos();
+    return Object.entries(cat.cursosPorGrupo)
+      .filter(([, cursos]) => cursos.includes(curso))
+      .map(([grupo]) => grupo);
+  }
+
+  private validarCoherenciaHorario(docenteCodigo: string, curso: string, grupo: string, aula: string): string | null {
+    const cat = this.catalogos.catalogos();
+    const cursosGrupo = cat.cursosPorGrupo[grupo] ?? [];
+    if (!cursosGrupo.includes(curso)) {
+      return `El curso "${curso}" no pertenece a ${grupo}.`;
+    }
+
+    const cursosDocente = this.cursosDeDocente(docenteCodigo);
+    if (!cursosDocente.includes(curso)) {
+      return `El docente seleccionado no dicta "${curso}".`;
+    }
+
+    const aulaEsperada = cat.aulaPorGrupo[grupo];
+    if (aulaEsperada && aula !== aulaEsperada) {
+      return `El aula de ${grupo} debe ser ${aulaEsperada}.`;
+    }
+
+    return null;
+  }
+
   get cursosDelDocente(): string[] {
     return this.cursosDeDocente(this.formDocenteCodigo);
   }
@@ -152,9 +180,11 @@ export class AdminHorariosComponent {
 
   onBloqueCursoChange(bloque: Bloque, curso: string): void {
     bloque.curso = curso;
-    const grupo = getGrupoPorCurso(curso, bloque.grupo);
+    const grupos = this.gruposParaCurso(curso);
+    const grupoValido = bloque.grupo && grupos.includes(bloque.grupo) ? bloque.grupo : '';
+    const grupo = grupos.length === 1 ? grupos[0] : grupoValido;
     bloque.grupo = grupo;
-    bloque.aula = this.catalogos.aulaPorGrupo()[grupo] ?? '';
+    bloque.aula = grupo ? (this.catalogos.aulaPorGrupo()[grupo] ?? '') : '';
   }
 
   closeModal(): void {
@@ -208,9 +238,11 @@ export class AdminHorariosComponent {
 
   onNuevoCursoChange(curso: string): void {
     this.nuevoCurso = curso;
-    const grupo = getGrupoPorCurso(curso);
+    const grupos = this.gruposParaCurso(curso);
+    const grupoValido = this.nuevoGrupo && grupos.includes(this.nuevoGrupo) ? this.nuevoGrupo : '';
+    const grupo = grupos.length === 1 ? grupos[0] : grupoValido;
     this.nuevoGrupo = grupo;
-    this.nuevoAula = this.catalogos.aulaPorGrupo()[grupo] ?? '';
+    this.nuevoAula = grupo ? (this.catalogos.aulaPorGrupo()[grupo] ?? '') : '';
   }
 
   async guardarNuevoHorario(): Promise<void> {
@@ -221,6 +253,11 @@ export class AdminHorariosComponent {
     }
     const grupo = this.nuevoGrupo.trim();
     const aula = this.nuevoAula.trim();
+    const error = this.validarCoherenciaHorario(this.detalleGrupo.docenteCodigo, this.nuevoCurso.trim(), grupo, aula);
+    if (error) {
+      this.toast.show(error, 'error');
+      return;
+    }
     try {
       const data: Omit<Horario, 'id'> = {
         docenteCodigo: this.detalleGrupo.docenteCodigo,
@@ -244,9 +281,11 @@ export class AdminHorariosComponent {
 
   onEditCursoChange(curso: string): void {
     this.editCurso = curso;
-    const grupo = getGrupoPorCurso(curso);
+    const grupos = this.gruposParaCurso(curso);
+    const grupoValido = this.editGrupo && grupos.includes(this.editGrupo) ? this.editGrupo : '';
+    const grupo = grupos.length === 1 ? grupos[0] : grupoValido;
     this.editGrupo = grupo;
-    this.editAula = this.catalogos.aulaPorGrupo()[grupo] ?? '';
+    this.editAula = grupo ? (this.catalogos.aulaPorGrupo()[grupo] ?? '') : '';
   }
 
   async guardarEdicionItem(item: Horario): Promise<void> {
@@ -257,6 +296,11 @@ export class AdminHorariosComponent {
     }
     const grupo = this.editGrupo.trim();
     const aula = this.editAula.trim();
+    const error = this.validarCoherenciaHorario(this.detalleGrupo!.docenteCodigo, this.editCurso.trim(), grupo, aula);
+    if (error) {
+      this.toast.show(error, 'error');
+      return;
+    }
     try {
       const cambios: Partial<Horario> = {
         diaSemana: this.editDia as Horario['diaSemana'],
@@ -328,6 +372,19 @@ export class AdminHorariosComponent {
     }
 
     if (bloquesAGuardar.length === 0) return;
+
+    for (const { bloque } of bloquesAGuardar) {
+      const error = this.validarCoherenciaHorario(
+        this.formDocenteCodigo,
+        bloque.curso.trim(),
+        bloque.grupo.trim(),
+        bloque.aula.trim(),
+      );
+      if (error) {
+        this.toast.show(error, 'error');
+        return;
+      }
+    }
 
     this.savingSnapshot.set([...this.horarios()]);
     this.saving = true;

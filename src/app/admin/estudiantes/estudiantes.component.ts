@@ -267,6 +267,14 @@ export class EstudiantesComponent {
 
     if (!nombre || !this.formSalon || !this.formAula || !this.formCarrera || this.formCursos.length === 0) return;
     if (!this.grupos.includes(this.formSalon) || !this.carrerasDisponibles().includes(this.formCarrera)) return;
+    const cursosEsperados = getCursosPorCarrera(this.formCarrera);
+    const cursosValidos = this.formCursos.length === cursosEsperados.length
+      && this.formCursos.every((c) => cursosEsperados.includes(c));
+    if (!cursosValidos) {
+      this.formCursos = [...cursosEsperados];
+      this.toast.show('Los cursos del estudiante no coinciden con su carrera/grupo. Se corrigieron automáticamente; revisa y guarda de nuevo.', 'error');
+      return;
+    }
     if (this.telefonoInvalido(telEst) || this.telefonoInvalido(telApo)) return;
 
     const confirmText = this.editandoCodigo ? 'Guardar cambios' : 'Registrar estudiante';

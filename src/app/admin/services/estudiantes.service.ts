@@ -107,13 +107,16 @@ export class EstudiantesService extends FirestoreCollectionService<Estudiante> {
           telefonoApoderado: est.telefonoApoderado ?? '',
         });
 
+        const cursosEsperados = this.catalogos.getCursosPorCarrera(est.carrera);
+        const cursos = cursosEsperados.length > 0 ? cursosEsperados : (est.cursos ?? []);
+
         await setDoc(doc(this.firestore, 'estudiantes', docId), {
           nombre: est.nombre,
           email,
           salon: est.salon,
           aula: est.aula ?? '',
           carrera: est.carrera,
-          cursos: est.cursos ?? [],
+          cursos,
           estado: est.estado,
           foto: est.foto ?? '',
           telefono: est.telefono ?? '',
@@ -135,7 +138,14 @@ export class EstudiantesService extends FirestoreCollectionService<Estudiante> {
 
   async actualizar(codigo: string, cambios: Partial<Estudiante>): Promise<void> {
     const docId = codigo.replace('#', '');
-    await this.update(docId, cambios);
+    const actual = this.getByCodigo(codigo);
+    const carrera = cambios.carrera ?? actual?.carrera ?? '';
+    const cursosEsperados = carrera ? this.catalogos.getCursosPorCarrera(carrera) : [];
+    const normalizados: Partial<Estudiante> = {
+      ...cambios,
+      ...(cursosEsperados.length > 0 ? { cursos: cursosEsperados } : {}),
+    };
+    await this.update(docId, normalizados);
 
     const camposUsuario: Record<string, any> = {};
     if (cambios.foto !== undefined) camposUsuario['foto'] = cambios.foto;
