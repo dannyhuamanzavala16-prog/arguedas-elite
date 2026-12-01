@@ -13,6 +13,7 @@ import { Firestore, doc, docData, updateDoc } from '@angular/fire/firestore';
 import { AuthService } from '../../auth/services/auth.service';
 import { ModalComponent } from '../../shared/components/modal/modal.component';
 import { ToastService } from '../../shared/components/toast/toast.service';
+import { CursoAsignado } from '../../shared/models/docente.model';
 
 interface PerfilExtendido {
   telefono?: string;
@@ -21,7 +22,7 @@ interface PerfilExtendido {
 
 interface DocenteInfo {
   especialidad?: string;
-  cursos?: string[];
+  cursos?: CursoAsignado[];
 }
 
 @Component({
@@ -104,8 +105,8 @@ interface DocenteInfo {
                 <p class="font-label-sm text-label-sm text-on-surface-variant uppercase mb-xs">Cursos asignados</p>
                 @if (docenteInfo()?.cursos?.length) {
                   <div class="flex flex-wrap gap-2">
-                    @for (curso of docenteInfo()!.cursos!; track curso) {
-                      <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-primary/10 text-primary font-label-sm text-label-sm">{{ curso }}</span>
+                    @for (curso of docenteInfo()!.cursos!; track curso.curso + '-' + curso.grupo) {
+                      <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-primary/10 text-primary font-label-sm text-label-sm">{{ cursoLabel(curso) }}</span>
                     }
                   </div>
                 } @else {
@@ -254,11 +255,33 @@ export class PerfilComponent {
   readonly docenteInfo = computed<DocenteInfo | null>(() => {
     const data = this.docenteDoc() as Record<string, any> | null | undefined;
     if (!data) return null;
+    const cursosRaw: unknown = data['cursos'];
+    const cursos: CursoAsignado[] = (Array.isArray(cursosRaw) ? cursosRaw : [])
+      .map((item: unknown): CursoAsignado | null => {
+        if (typeof item === 'string') {
+          const curso = item.trim();
+          return curso ? { curso, grupo: '' } : null;
+        }
+        if (item && typeof item === 'object') {
+          const raw = item as Record<string, unknown>;
+          const curso = typeof raw['curso'] === 'string' ? raw['curso'].trim() : '';
+          if (!curso) return null;
+          const grupo = typeof raw['grupo'] === 'string' ? raw['grupo'].trim() : '';
+          return { curso, grupo };
+        }
+        return null;
+      })
+      .filter((curso): curso is CursoAsignado => curso !== null);
+
     return {
       especialidad: data['especialidad'] ?? '',
-      cursos: Array.isArray(data['cursos']) ? data['cursos'] : [],
+      cursos,
     };
   });
+
+  cursoLabel(curso: CursoAsignado): string {
+    return curso.grupo ? `${curso.curso} (${curso.grupo})` : curso.curso;
+  }
 
   // Edición de datos personales (solo teléfono; el resto lo gestiona el admin)
   readonly editando = signal(false);
