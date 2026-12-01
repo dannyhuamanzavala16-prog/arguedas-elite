@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Firestore, collection, collectionData, query, orderBy } from '@angular/fire/firestore';
+import { retry } from 'rxjs';
 import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
 import { CatalogosService } from '../../shared/services/catalogos.service';
 import { EstudianteAsistencia } from '../../shared/services/mock-data.service';
@@ -196,7 +197,7 @@ export class AdminAsistenciaComponent {
   constructor() {
     const q = query(collection(this.firestore, 'asistencias'), orderBy('fecha', 'desc'));
     collectionData(q, { idField: 'id' })
-      .pipe(takeUntilDestroyed())
+      .pipe(retry({ delay: 1500 }), takeUntilDestroyed())
       .subscribe({
         next: (data: any[]) => {
           this.sesiones.set(data as SesionAsistencia[]);

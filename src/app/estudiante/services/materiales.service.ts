@@ -1,7 +1,7 @@
 import { Injectable, inject, computed, signal, OnDestroy } from '@angular/core';
 import { Firestore, collection, collectionData, query, orderBy } from '@angular/fire/firestore';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { Observable, of, map, switchMap, distinctUntilChanged, catchError, Subscription } from 'rxjs';
+import { Observable, of, map, switchMap, distinctUntilChanged, catchError, retry, Subscription } from 'rxjs';
 import { take } from 'rxjs/operators';
 import { Material } from '../../shared/models/material.model';
 import { AuthService } from '../../auth/services/auth.service';
@@ -56,7 +56,7 @@ export class MaterialesEstudianteService implements OnDestroy {
         ? (collectionData(
             query(collection(this.firestore, 'materiales'), orderBy('__name__')),
             { idField: 'id' },
-          ) as Observable<Material[]>).pipe(catchError(() => of([] as Material[])))
+          ) as Observable<Material[]>).pipe(retry({ delay: 1500 }), catchError(() => of([] as Material[])))
         : of([] as Material[]),
     ),
   );
@@ -84,9 +84,11 @@ export class MaterialesEstudianteService implements OnDestroy {
   private initSub?: Subscription;
 
   constructor() {
-    this.initSub = this.materialesRaw$.pipe(take(1)).subscribe({
-      next: () => this._loaded.set(true),
-      error: () => this._loaded.set(true),
+    this.auth.isInitialized.then(() => {
+      this.initSub = this.materialesRaw$.pipe(take(1)).subscribe({
+        next: () => this._loaded.set(true),
+        error: () => this._loaded.set(true),
+      });
     });
   }
 

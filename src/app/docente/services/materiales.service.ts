@@ -1,7 +1,7 @@
 import { Injectable, Injector, inject, runInInjectionContext, signal } from '@angular/core';
 import { toSignal, toObservable } from '@angular/core/rxjs-interop';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { of, map, switchMap, distinctUntilChanged } from 'rxjs';
+import { of, map, switchMap, distinctUntilChanged, retry } from 'rxjs';
 import { catchError, tap } from 'rxjs/operators';
 import { Material } from '../../shared/models/material.model';
 import { FirestoreCollectionService } from '../../shared/services/firestore.service';
@@ -41,6 +41,7 @@ export class MaterialesDocenteService extends FirestoreCollectionService<Materia
         switchMap((uid) =>
           uid
             ? this.getAll().pipe(
+                retry({ delay: 1500 }),
                 catchError((err) => {
                   console.error('Error cargando materiales:', err);
                   return of([] as Material[]);

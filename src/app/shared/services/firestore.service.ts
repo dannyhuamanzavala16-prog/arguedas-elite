@@ -16,7 +16,7 @@ import {
   WithFieldValue,
   QueryConstraint,
 } from '@angular/fire/firestore';
-import { Observable, of, map, switchMap, distinctUntilChanged, catchError } from 'rxjs';
+import { Observable, of, map, switchMap, distinctUntilChanged, catchError, retry } from 'rxjs';
 import { AuthService } from '../../auth/services/auth.service';
 
 /**
@@ -69,7 +69,10 @@ export abstract class FirestoreCollectionService<T extends { id?: string }> {
         distinctUntilChanged(),
         switchMap((uid) =>
           uid
-            ? this.getAll().pipe(catchError(() => of(initialValue)))
+            ? this.getAll().pipe(
+                retry({ delay: 1500 }),
+                catchError(() => of(initialValue)),
+              )
             : of(initialValue),
         ),
       ),

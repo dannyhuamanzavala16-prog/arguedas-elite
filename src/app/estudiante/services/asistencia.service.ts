@@ -2,7 +2,7 @@ import { Injectable, inject, computed, signal, OnDestroy } from '@angular/core';
 import { Firestore, collection, collectionData, query, where, orderBy } from '@angular/fire/firestore';
 import { AuthService } from '../../auth/services/auth.service';
 import { toSignal, toObservable } from '@angular/core/rxjs-interop';
-import { Observable, of, map, switchMap, filter, distinctUntilChanged, shareReplay, combineLatest, catchError, Subscription } from 'rxjs';
+import { Observable, of, map, switchMap, filter, distinctUntilChanged, shareReplay, combineLatest, catchError, retry, Subscription } from 'rxjs';
 import { take } from 'rxjs/operators';
 import { Estudiante } from '../../shared/models/estudiante.model';
 
@@ -68,7 +68,7 @@ export class AsistenciaEstudianteService implements OnDestroy {
       uid
         ? (collectionData(
             query(collection(this.firestore, 'asistencias'), orderBy('__name__')),
-          ) as Observable<any[]>).pipe(catchError(() => of([] as any[])))
+          ) as Observable<any[]>).pipe(retry({ delay: 1500 }), catchError(() => of([] as any[])))
         : of([] as any[]),
     ),
     shareReplay(1),

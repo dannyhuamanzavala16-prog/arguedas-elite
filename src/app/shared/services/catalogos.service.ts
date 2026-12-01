@@ -1,6 +1,6 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { Firestore, doc, docData, setDoc } from '@angular/fire/firestore';
-import { catchError, of } from 'rxjs';
+import { catchError, of, retry } from 'rxjs';
 
 // ─── Catálogos académicos (fuente única) ───────────────────────────────
 
@@ -206,7 +206,7 @@ export class CatalogosService {
 
   constructor() {
     docData(this.catalogoRef)
-      .pipe(catchError(() => of(null)))
+      .pipe(retry({ delay: 1500 }), catchError(() => of(null)))
       .subscribe((data) => {
         currentCatalogos.set(mergeCatalogos(data as Partial<CatalogosAcademicos> | null));
         this.loaded.set(true);
