@@ -58,15 +58,31 @@ import { DashboardEstudianteService } from '../services/dashboard.service';
             </div>
             <h4 class="font-label-md text-label-md text-secondary uppercase mb-xs">Tu asistencia este mes</h4>
             @if (data().asistencia.total > 0) {
-              <div class="flex items-baseline gap-xs flex-wrap">
-                <span class="font-headline-lg text-headline-lg text-primary">{{ data().asistencia.porcentaje }}%</span>
-                <span class="font-label-sm text-label-sm text-secondary">
-                  ({{ data().asistencia.presente }} de {{ data().asistencia.total }} clases)
-                </span>
+              <div class="space-y-sm">
+                <div class="grid grid-cols-3 gap-sm">
+                  <div class="bg-surface-container-low rounded-lg p-sm text-center">
+                    <p class="font-headline-sm text-headline-sm text-primary font-bold">{{ data().asistencia.presente }}</p>
+                    <p class="font-label-sm text-label-sm text-on-surface-variant">Presentes</p>
+                  </div>
+                  <div class="bg-surface-container-low rounded-lg p-sm text-center">
+                    <p class="font-headline-sm text-headline-sm text-primary font-bold">{{ data().asistencia.total - data().asistencia.presente }}</p>
+                    <p class="font-label-sm text-label-sm text-on-surface-variant">Ausentes</p>
+                  </div>
+                  <div class="bg-surface-container-low rounded-lg p-sm text-center">
+                    <p class="font-headline-sm text-headline-sm text-primary font-bold">{{ data().asistencia.total }}</p>
+                    <p class="font-label-sm text-label-sm text-on-surface-variant">Total</p>
+                  </div>
+                </div>
+                @if (ultimaAsistencia(); as ultima) {
+                  <div class="flex items-center gap-2 text-on-surface-variant">
+                    <span class="material-symbols-outlined text-[18px]">{{ ultima.presente ? 'check_circle' : 'cancel' }}</span>
+                    <p class="font-body-sm text-body-sm">
+                      <span class="font-label-sm text-label-sm">Última clase:</span>
+                      {{ ultima.fecha }} · {{ ultima.curso }} · {{ ultima.presente ? 'Presente' : 'Ausente' }}
+                    </p>
+                  </div>
+                }
               </div>
-              @if (data().asistencia.porcentaje < 80) {
-                <p class="mt-sm font-label-sm text-label-sm text-red-700">Atento: tu asistencia está baja.</p>
-              }
             } @else {
               <p class="font-body-md text-body-md text-on-surface-variant">Aún no hay registro este mes.</p>
             }
@@ -148,6 +164,7 @@ export class EstudianteDashboardComponent {
   readonly loading = computed(() => !this.dashboard.loaded());
   readonly estudiante = this.dashboard.estudiante;
   readonly asistenciaEsteMes = this.dashboard.asistenciaEsteMes;
+  readonly ultimaAsistencia = this.dashboard.ultimaAsistencia;
   readonly totalMateriales = this.dashboard.totalMateriales;
   readonly perfilCompletado = this.dashboard.perfilCompletado;
 

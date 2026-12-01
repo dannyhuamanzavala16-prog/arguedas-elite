@@ -153,6 +153,27 @@ export class DashboardEstudianteService implements OnDestroy {
     };
   });
 
+  readonly ultimaAsistencia = computed(() => {
+    const asistencias = this.asistencias();
+    const codigo = this.codigoEstudiante();
+    if (!codigo || asistencias.length === 0) return null;
+
+    const registros = asistencias
+      .map((sesion: any) => {
+        const miRegistro = sesion.estudiantes?.find((e: any) => e.id === codigo);
+        if (!miRegistro) return null;
+        return {
+          fecha: sesion.fecha ?? '',
+          curso: sesion.curso ?? 'Curso',
+          presente: !!miRegistro.presente,
+        };
+      })
+      .filter((r): r is { fecha: string; curso: string; presente: boolean } => !!r && !!r.fecha)
+      .sort((a, b) => b.fecha.localeCompare(a.fecha));
+
+    return registros[0] ?? null;
+  });
+
   // ── 6. Perfil completado (%) ──────────────────────────────────────
   readonly perfilCompletado = computed(() => {
     const est = this.estudiante();

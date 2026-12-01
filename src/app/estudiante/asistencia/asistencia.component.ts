@@ -68,11 +68,7 @@ import { AsistenciaEstudianteService } from '../services/asistencia.service';
           }
         </div>
 
-        @if (data().totalSesiones > 0) {
-          <p class="font-body-sm text-body-sm text-on-surface-variant">
-            Total general: {{ data().presente }} asistencias de {{ data().totalSesiones }} sesiones ({{ data().porcentaje }}% asistencia).
-          </p>
-        }
+
       }
     </div>
   `,
