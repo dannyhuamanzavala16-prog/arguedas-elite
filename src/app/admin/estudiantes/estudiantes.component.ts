@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { take } from 'rxjs/operators';
 import { EstudiantesService } from '../services/estudiantes.service';
 import { Estudiante } from '../../shared/models/estudiante.model';
 import { ModalComponent } from '../../shared/components/modal/modal.component';
@@ -32,7 +33,14 @@ export class EstudiantesComponent {
   private readonly fotoService = inject(FotoService);
   private readonly catalogos = inject(CatalogosService);
 
-  protected readonly loading = signal(false);
+  protected readonly loading = signal(true);
+
+  constructor() {
+    this.service.getAll().pipe(take(1)).subscribe({
+      next: () => this.loading.set(false),
+      error: () => this.loading.set(false),
+    });
+  }
 
   // Search & filters
   filterNombre = '';

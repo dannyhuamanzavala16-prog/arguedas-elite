@@ -55,93 +55,124 @@ interface SesionAsistencia {
 
       <!-- Sessions Table -->
       <div class="bg-surface-container-lowest rounded-xl shadow-sm border border-outline/10 overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="bg-surface-container-low">
-                <th class="px-md py-sm font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Fecha</th>
-                <th class="px-md py-sm font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Curso</th>
-                <th class="px-md py-sm font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Grupo</th>
-                <th class="px-md py-sm font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Presentes</th>
-                <th class="px-md py-sm font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Ausentes</th>
-                <th class="px-md py-sm font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Total</th>
-                <th class="px-md py-sm font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider text-right">Detalle</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-outline/5">
-              @for (ses of paginated(); track ses.id) {
-                <tr class="hover:bg-surface-container-low transition-colors">
-                  <td class="px-md py-md font-label-md text-label-md text-on-surface">{{ ses.fecha }}</td>
-                  <td class="px-md py-md font-body-md text-body-md">{{ ses.curso }}</td>
-                  <td class="px-md py-md font-body-md text-body-md">{{ ses.grupo }}</td>
-                  <td class="px-md py-md">
-                    <span class="font-label-md text-label-md text-green-700 font-bold">{{ contarPresentes(ses) }}</span>
-                  </td>
-                  <td class="px-md py-md">
-                    <span class="font-label-md text-label-md text-red-600 font-bold">{{ contarAusentes(ses) }}</span>
-                  </td>
-                  <td class="px-md py-md font-label-md text-label-md text-on-surface">{{ ses.estudiantes.length }}</td>
-                  <td class="px-md py-md text-right">
-                    <button class="w-9 h-9 flex items-center justify-center rounded-lg text-primary hover:bg-primary/10 transition-colors"
-                            title="Ver detalle"
-                            (click)="toggleDetalle(ses.id)">
-                      <span class="material-symbols-outlined">{{ detalleAbierto() === ses.id ? 'expand_less' : 'expand_more' }}</span>
-                    </button>
-                  </td>
+        @if (loading()) {
+          <div class="overflow-x-auto animate-pulse">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-surface-container-low">
+                  <th class="px-md py-sm font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Fecha</th>
+                  <th class="px-md py-sm font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Curso</th>
+                  <th class="px-md py-sm font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Grupo</th>
+                  <th class="px-md py-sm font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Presentes</th>
+                  <th class="px-md py-sm font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Ausentes</th>
+                  <th class="px-md py-sm font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Total</th>
+                  <th class="px-md py-sm font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider text-right">Detalle</th>
                 </tr>
-                @if (detalleAbierto() === ses.id) {
-                  <tr class="bg-surface-container-low/50">
-                    <td colspan="7" class="px-md py-md">
-                      <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                          <thead>
-                            <tr class="bg-surface-container-low">
-                              <th class="px-sm py-1 font-label-sm text-label-sm text-on-surface-variant">Estudiante</th>
-                              <th class="px-sm py-1 font-label-sm text-label-sm text-on-surface-variant">Estado</th>
-                              <th class="px-sm py-1 font-label-sm text-label-sm text-on-surface-variant">Nota/Observación</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            @for (est of ses.estudiantes; track est.id) {
-                              <tr class="border-t border-outline/5">
-                                <td class="px-sm py-1.5 font-body-sm text-body-sm">{{ est.nombre }}</td>
-                                <td class="px-sm py-1.5">
-                                  <span class="inline-flex items-center gap-1 font-label-sm text-label-sm"
-                                        [class.text-green-700]="est.presente"
-                                        [class.text-red-600]="!est.presente">
-                                    <span class="material-symbols-outlined" style="font-size: 14px;">
-                                      {{ est.presente ? 'check_circle' : 'cancel' }}
-                                    </span>
-                                    {{ est.presente ? 'Presente' : 'Ausente' }}
-                                  </span>
-                                </td>
-                                <td class="px-sm py-1.5 font-body-sm text-body-sm text-on-surface-variant">{{ est.nota || '—' }}</td>
+              </thead>
+              <tbody class="divide-y divide-outline/5">
+                @for (row of [1, 2, 3, 4, 5]; track row) {
+                  <tr>
+                    <td class="px-md py-md"><div class="h-4 bg-on-surface/10 rounded w-24"></div></td>
+                    <td class="px-md py-md"><div class="h-4 bg-on-surface/10 rounded w-28"></div></td>
+                    <td class="px-md py-md"><div class="h-4 bg-on-surface/10 rounded w-20"></div></td>
+                    <td class="px-md py-md"><div class="h-4 bg-on-surface/10 rounded w-10"></div></td>
+                    <td class="px-md py-md"><div class="h-4 bg-on-surface/10 rounded w-10"></div></td>
+                    <td class="px-md py-md"><div class="h-4 bg-on-surface/10 rounded w-8"></div></td>
+                    <td class="px-md py-md"><div class="h-8 bg-on-surface/10 rounded w-8 ml-auto"></div></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-surface-container-low">
+                  <th class="px-md py-sm font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Fecha</th>
+                  <th class="px-md py-sm font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Curso</th>
+                  <th class="px-md py-sm font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Grupo</th>
+                  <th class="px-md py-sm font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Presentes</th>
+                  <th class="px-md py-sm font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Ausentes</th>
+                  <th class="px-md py-sm font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Total</th>
+                  <th class="px-md py-sm font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider text-right">Detalle</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-outline/5">
+                @for (ses of paginated(); track ses.id) {
+                  <tr class="hover:bg-surface-container-low transition-colors">
+                    <td class="px-md py-md font-label-md text-label-md text-on-surface">{{ ses.fecha }}</td>
+                    <td class="px-md py-md font-body-md text-body-md">{{ ses.curso }}</td>
+                    <td class="px-md py-md font-body-md text-body-md">{{ ses.grupo }}</td>
+                    <td class="px-md py-md">
+                      <span class="font-label-md text-label-md text-green-700 font-bold">{{ contarPresentes(ses) }}</span>
+                    </td>
+                    <td class="px-md py-md">
+                      <span class="font-label-md text-label-md text-red-600 font-bold">{{ contarAusentes(ses) }}</span>
+                    </td>
+                    <td class="px-md py-md font-label-md text-label-md text-on-surface">{{ ses.estudiantes.length }}</td>
+                    <td class="px-md py-md text-right">
+                      <button class="w-9 h-9 flex items-center justify-center rounded-lg text-primary hover:bg-primary/10 transition-colors"
+                              title="Ver detalle"
+                              (click)="toggleDetalle(ses.id)">
+                        <span class="material-symbols-outlined">{{ detalleAbierto() === ses.id ? 'expand_less' : 'expand_more' }}</span>
+                      </button>
+                    </td>
+                  </tr>
+                  @if (detalleAbierto() === ses.id) {
+                    <tr class="bg-surface-container-low/50">
+                      <td colspan="7" class="px-md py-md">
+                        <div class="overflow-x-auto">
+                          <table class="w-full text-left border-collapse">
+                            <thead>
+                              <tr class="bg-surface-container-low">
+                                <th class="px-sm py-1 font-label-sm text-label-sm text-on-surface-variant">Estudiante</th>
+                                <th class="px-sm py-1 font-label-sm text-label-sm text-on-surface-variant">Estado</th>
+                                <th class="px-sm py-1 font-label-sm text-label-sm text-on-surface-variant">Nota/Observación</th>
                               </tr>
-                            }
-                          </tbody>
-                        </table>
-                      </div>
+                            </thead>
+                            <tbody>
+                              @for (est of ses.estudiantes; track est.id) {
+                                <tr class="border-t border-outline/5">
+                                  <td class="px-sm py-1.5 font-body-sm text-body-sm">{{ est.nombre }}</td>
+                                  <td class="px-sm py-1.5">
+                                    <span class="inline-flex items-center gap-1 font-label-sm text-label-sm"
+                                          [class.text-green-700]="est.presente"
+                                          [class.text-red-600]="!est.presente">
+                                      <span class="material-symbols-outlined" style="font-size: 14px;">
+                                        {{ est.presente ? 'check_circle' : 'cancel' }}
+                                      </span>
+                                      {{ est.presente ? 'Presente' : 'Ausente' }}
+                                    </span>
+                                  </td>
+                                  <td class="px-sm py-1.5 font-body-sm text-body-sm text-on-surface-variant">{{ est.nota || '—' }}</td>
+                                </tr>
+                              }
+                            </tbody>
+                          </table>
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                } @empty {
+                  <tr>
+                    <td colspan="7" class="text-center py-xl text-on-surface-variant font-body-md text-body-md">
+                      No se encontraron registros de asistencia
                     </td>
                   </tr>
                 }
-              } @empty {
-                <tr>
-                  <td colspan="7" class="text-center py-xl text-on-surface-variant font-body-md text-body-md">
-                    No se encontraron registros de asistencia
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+              </tbody>
+            </table>
+          </div>
 
-        <div class="p-md bg-surface-container-low flex flex-col sm:flex-row justify-between items-center gap-md">
-          <span class="font-body-sm text-body-sm text-on-surface-variant">
-            Mostrando {{ paginated().length }} de {{ totalItems() }} sesiones
-          </span>
-          <app-pagination [totalItems]="totalItems()" [itemsPerPage]="ITEMS_PER_PAGE"
-                          [currentPage]="currentPage()" (pageChange)="onPageChange($event)" />
-        </div>
+          <div class="p-md bg-surface-container-low flex flex-col sm:flex-row justify-between items-center gap-md">
+            <span class="font-body-sm text-body-sm text-on-surface-variant">
+              Mostrando {{ paginated().length }} de {{ totalItems() }} sesiones
+            </span>
+            <app-pagination [totalItems]="totalItems()" [itemsPerPage]="ITEMS_PER_PAGE"
+                            [currentPage]="currentPage()" (pageChange)="onPageChange($event)" />
+          </div>
+        }
       </div>
     </div>
   `,
@@ -159,11 +190,18 @@ export class AdminAsistenciaComponent {
   detalleAbierto = signal<string | null>(null);
 
   private readonly sesiones = signal<SesionAsistencia[]>([]);
+  protected readonly loading = signal(true);
 
   constructor() {
     const q = query(collection(this.firestore, 'asistencias'), orderBy('fecha', 'desc'));
-    collectionData(q, { idField: 'id' }).subscribe((data: any[]) => {
-      this.sesiones.set(data as SesionAsistencia[]);
+    collectionData(q, { idField: 'id' }).subscribe({
+      next: (data: any[]) => {
+        this.sesiones.set(data as SesionAsistencia[]);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.loading.set(false);
+      },
     });
   }
 

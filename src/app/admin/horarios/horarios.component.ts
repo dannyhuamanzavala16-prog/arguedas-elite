@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { take } from 'rxjs/operators';
 import { HorariosService } from '../services/horarios.service';
 import { DocentesService } from '../services/docentes.service';
 import { Horario } from '../../shared/models/horario.model';
@@ -30,6 +31,15 @@ export class AdminHorariosComponent {
   get grupos(): string[] { return this.catalogos.grupos(); }
   get cursosTodos(): string[] { return this.catalogos.cursosTodos(); }
   get aulas(): string[] { return [...new Set(Object.values(this.catalogos.aulaPorGrupo()))]; }
+
+  protected readonly loading = signal(true);
+
+  constructor() {
+    this.service.getAll().pipe(take(1)).subscribe({
+      next: () => this.loading.set(false),
+      error: () => this.loading.set(false),
+    });
+  }
 
   showModal = false;
   editandoId: string | null = null;
