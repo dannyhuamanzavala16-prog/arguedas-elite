@@ -43,12 +43,12 @@ export const DEFAULT_CATALOGOS: CatalogosAcademicos = {
       'Ingeniería Agroindustrial',
       'Matemáticas y Estadística Aplicadas',
     ],
-    'Grupo B': [
+    'Grupo B': ['Psicología', 'Enfermería'],
+    'Grupo C': [
       'Contabilidad',
       'Administración de Empresas',
       'Educación Primaria Intercultural Bilingüe',
     ],
-    'Grupo C': ['Psicología', 'Enfermería'],
   },
   cursosPorGrupo: {
     'Grupo A': [
@@ -89,11 +89,11 @@ export const DEFAULT_CATALOGOS: CatalogosAcademicos = {
     'Ingeniería de Sistemas': 'Grupo A',
     'Ingeniería Agroindustrial': 'Grupo A',
     'Matemáticas y Estadística Aplicadas': 'Grupo A',
-    Contabilidad: 'Grupo B',
-    'Administración de Empresas': 'Grupo B',
-    'Educación Primaria Intercultural Bilingüe': 'Grupo B',
-    Psicología: 'Grupo C',
-    Enfermería: 'Grupo C',
+    Psicología: 'Grupo B',
+    Enfermería: 'Grupo B',
+    Contabilidad: 'Grupo C',
+    'Administración de Empresas': 'Grupo C',
+    'Educación Primaria Intercultural Bilingüe': 'Grupo C',
   },
 };
 
