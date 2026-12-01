@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Firestore, collection, collectionData, query, orderBy } from '@angular/fire/firestore';
 import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
@@ -194,15 +195,17 @@ export class AdminAsistenciaComponent {
 
   constructor() {
     const q = query(collection(this.firestore, 'asistencias'), orderBy('fecha', 'desc'));
-    collectionData(q, { idField: 'id' }).subscribe({
-      next: (data: any[]) => {
-        this.sesiones.set(data as SesionAsistencia[]);
-        this.loading.set(false);
-      },
-      error: () => {
-        this.loading.set(false);
-      },
-    });
+    collectionData(q, { idField: 'id' })
+      .pipe(takeUntilDestroyed())
+      .subscribe({
+        next: (data: any[]) => {
+          this.sesiones.set(data as SesionAsistencia[]);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.loading.set(false);
+        },
+      });
   }
 
   readonly filtered = computed(() => {
