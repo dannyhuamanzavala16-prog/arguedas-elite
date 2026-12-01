@@ -16,27 +16,32 @@ export class EstudiantesService extends FirestoreCollectionService<Estudiante> {
     super('estudiantes');
   }
 
+  private obtenerNumerosUsados(list: Estudiante[], prefix: string): Set<number> {
+    return new Set(
+      list
+        .filter((e) => e.codigo.startsWith(`#${prefix}`))
+        .map((e) => {
+          const match = e.codigo.match(/(\d+)$/);
+          return match ? parseInt(match[1], 10) : NaN;
+        })
+        .filter((num) => !isNaN(num)),
+    );
+  }
+
+  private siguienteNumeroLibre(usados: Set<number>): number {
+    let n = 1;
+    while (usados.has(n)) n++;
+    return n;
+  }
+
   /**
    * Calcula el próximo código disponible para un ciclo sin persistir nada.
    * @param ciclo 'I' o 'II'
    */
   previewNextCodigo(ciclo: 'I' | 'II'): { docId: string; codigo: string } {
     const prefix = ciclo === 'I' ? 'AEI' : 'AEII';
-    const list = this.estudiantes();
-    const delCiclo = list.filter((e) => e.codigo.startsWith(`#${prefix}`));
-    let nextNum = 1;
-    if (delCiclo.length > 0) {
-      const numbers = delCiclo
-        .map((e) => {
-          // Extrae el número final, sea formato #AEI0001 o #AEII001
-          const match = e.codigo.match(/(\d+)$/);
-          return match ? parseInt(match[1], 10) : NaN;
-        })
-        .filter((num) => !isNaN(num));
-      if (numbers.length > 0) {
-        nextNum = Math.max(...numbers) + 1;
-      }
-    }
+    const usados = this.obtenerNumerosUsados(this.estudiantes(), prefix);
+    const nextNum = this.siguienteNumeroLibre(usados);
     const padded = String(nextNum).padStart(ciclo === 'I' ? 4 : 3, '0');
     const docId = `${prefix}${padded}`;
     return { docId, codigo: `#${docId}` };
@@ -73,26 +78,18 @@ export class EstudiantesService extends FirestoreCollectionService<Estudiante> {
    */
   async crear(est: Omit<Estudiante, 'codigo' | 'createdAt' | 'email'>, ciclo: 'I' | 'II'): Promise<string> {
     const prefix = ciclo === 'I' ? 'AEI' : 'AEII';
-    const list = this.estudiantes();
-    const delCiclo = list.filter((e) => e.codigo.startsWith(`#${prefix}`));
-    let nextNum = 1;
-    if (delCiclo.length > 0) {
-      const numbers = delCiclo
-        .map((e) => {
-          const match = e.codigo.match(/(\d+)$/);
-          return match ? parseInt(match[1], 10) : NaN;
-        })
-        .filter((num) => !isNaN(num));
-      if (numbers.length > 0) nextNum = Math.max(...numbers) + 1;
-    }
+    const usados = this.obtenerNumerosUsados(this.estudiantes(), prefix);
+    let nextNum = this.siguienteNumeroLibre(usados);
 
     const maxAttempts = 50;
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
-      const num = nextNum + attempt;
+      while (usados.has(nextNum)) nextNum++;
+      const num = nextNum;
       const padded = String(num).padStart(ciclo === 'I' ? 4 : 3, '0');
       const docId = `${prefix}${padded}`;
       const codigo = `#${docId}`;
       const email = `${docId}@arguedas.edu.pe`;
+      nextNum++;
       try {
         const uid = await this.crearUsuarioAuth(email, docId);
 

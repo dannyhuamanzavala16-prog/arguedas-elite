@@ -13,22 +13,27 @@ export class DocentesService extends FirestoreCollectionService<Docente> {
     super('docentes');
   }
 
-  /** Calcula el próximo código disponible sin persistir nada */
-  previewNextCodigo(): { docId: string; codigo: string } {
-    const list = this.docentes();
-    let nextNum = 1;
-    if (list.length > 0) {
-      const numbers = list
+  private obtenerNumerosUsados(list: Docente[]): Set<number> {
+    return new Set(
+      list
         .map((d) => {
-          // Soporta formato viejo (#DOC-2025-001) y nuevo (#DOC001)
           const match = d.codigo.match(/(\d+)$/);
           return match ? parseInt(match[1], 10) : NaN;
         })
-        .filter((num) => !isNaN(num));
-      if (numbers.length > 0) {
-        nextNum = Math.max(...numbers) + 1;
-      }
-    }
+        .filter((num) => !isNaN(num)),
+    );
+  }
+
+  private siguienteNumeroLibre(usados: Set<number>): number {
+    let n = 1;
+    while (usados.has(n)) n++;
+    return n;
+  }
+
+  /** Calcula el próximo código disponible sin persistir nada */
+  previewNextCodigo(): { docId: string; codigo: string } {
+    const usados = this.obtenerNumerosUsados(this.docentes());
+    const nextNum = this.siguienteNumeroLibre(usados);
     const padded = String(nextNum).padStart(3, '0');
     const docId = `DOC${padded}`;
     return { docId, codigo: `#${docId}` };
@@ -63,25 +68,18 @@ export class DocentesService extends FirestoreCollectionService<Docente> {
    * @returns El código generado (ej: #DOC001)
    */
   async crear(data: Omit<Docente, 'codigo' | 'createdAt' | 'email'>): Promise<string> {
-    const list = this.docentes();
-    let nextNum = 1;
-    if (list.length > 0) {
-      const numbers = list
-        .map((d) => {
-          const match = d.codigo.match(/(\d+)$/);
-          return match ? parseInt(match[1], 10) : NaN;
-        })
-        .filter((num) => !isNaN(num));
-      if (numbers.length > 0) nextNum = Math.max(...numbers) + 1;
-    }
+    const usados = this.obtenerNumerosUsados(this.docentes());
+    let nextNum = this.siguienteNumeroLibre(usados);
 
     const maxAttempts = 50;
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
-      const num = nextNum + attempt;
+      while (usados.has(nextNum)) nextNum++;
+      const num = nextNum;
       const padded = String(num).padStart(3, '0');
       const docId = `DOC${padded}`;
       const codigo = `#${docId}`;
       const email = `${docId}@arguedas.edu.pe`;
+      nextNum++;
 
       try {
         const uid = await this.crearUsuarioAuth(email, docId);
