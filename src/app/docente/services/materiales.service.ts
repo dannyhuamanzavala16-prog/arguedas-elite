@@ -1,7 +1,7 @@
 import { Injectable, Injector, inject, runInInjectionContext, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { toSignal, toObservable } from '@angular/core/rxjs-interop';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { of } from 'rxjs';
+import { of, map, switchMap, distinctUntilChanged } from 'rxjs';
 import { catchError, tap } from 'rxjs/operators';
 import { Material } from '../../shared/models/material.model';
 import { FirestoreCollectionService } from '../../shared/services/firestore.service';
@@ -32,15 +32,23 @@ export class MaterialesDocenteService extends FirestoreCollectionService<Materia
   private readonly _loading = signal(true);
   readonly loading = this._loading.asReadonly();
 
-  /** Lista reactiva en tiempo real desde Firestore */
+  /** Lista reactiva en tiempo real desde Firestore, atada a la sesión actual */
   readonly materiales = runInInjectionContext(this.injector, () =>
     toSignal(
-      this.getAll().pipe(
-        catchError((err) => {
-          console.error('Error cargando materiales:', err);
-          return of([] as Material[]);
-        }),
-        tap(() => this._loading.set(false))
+      toObservable(this.auth.authState).pipe(
+        map((state) => state.user?.uid ?? null),
+        distinctUntilChanged(),
+        switchMap((uid) =>
+          uid
+            ? this.getAll().pipe(
+                catchError((err) => {
+                  console.error('Error cargando materiales:', err);
+                  return of([] as Material[]);
+                }),
+                tap(() => this._loading.set(false)),
+              )
+            : of([] as Material[]),
+        ),
       ),
       { initialValue: [] as Material[] }
     )

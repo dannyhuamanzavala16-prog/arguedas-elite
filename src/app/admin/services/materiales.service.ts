@@ -1,5 +1,4 @@
 import { Injectable } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { Material } from '../../shared/models/material.model';
 import { FirestoreCollectionService } from '../../shared/services/firestore.service';
@@ -13,7 +12,7 @@ const BUCKET = 'materiales';
 
 @Injectable({ providedIn: 'root' })
 export class MaterialesService extends FirestoreCollectionService<Material> {
-  readonly materiales = toSignal(this.getAll(), { initialValue: [] as Material[] });
+  readonly materiales = this.collectionSignal([]);
 
   private supabaseClient: SupabaseClient | null = null;
   private get supabase(): SupabaseClient {

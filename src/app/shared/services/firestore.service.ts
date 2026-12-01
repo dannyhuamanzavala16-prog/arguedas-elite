@@ -1,4 +1,5 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, inject, Signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import {
   Firestore,
   collection,
@@ -15,7 +16,8 @@ import {
   WithFieldValue,
   QueryConstraint,
 } from '@angular/fire/firestore';
-import { Observable, map } from 'rxjs';
+import { Observable, of, map, switchMap, distinctUntilChanged, catchError } from 'rxjs';
+import { AuthService } from '../../auth/services/auth.service';
 
 /**
  * Servicio genérico para operaciones CRUD contra Firestore.
@@ -33,6 +35,8 @@ import { Observable, map } from 'rxjs';
 @Injectable()
 export abstract class FirestoreCollectionService<T extends { id?: string }> {
   protected readonly firestore = inject(Firestore);
+  /** Auth global: ata los listeners de Firestore a la sesión actual. */
+  protected readonly auth = inject(AuthService);
   protected readonly collectionRef;
 
   constructor(protected collectionName: string) {
@@ -46,6 +50,31 @@ export abstract class FirestoreCollectionService<T extends { id?: string }> {
       : query(this.collectionRef, orderBy('__name__'));
 
     return collectionData(q, { idField: 'id' }) as Observable<T[]>;
+  }
+
+  /**
+   * Signal de colección atada a la identidad autenticada.
+   *
+   * Re-suscribe el listener de Firestore cada vez que cambia el uid
+   * (login/logout/cambio de usuario) y emite la lista vacía sin sesión.
+   *
+   * Evita el bug de listeners "zombi": un servicio root que suscribe una
+   * sola vez al construirse quedaba con datos vacíos u obsoletos tras
+   * logout/login hasta recargar la página.
+   */
+  protected collectionSignal(initialValue: T[] = []): Signal<T[]> {
+    return toSignal(
+      toObservable(this.auth.authState).pipe(
+        map((state) => state.user?.uid ?? null),
+        distinctUntilChanged(),
+        switchMap((uid) =>
+          uid
+            ? this.getAll().pipe(catchError(() => of(initialValue)))
+            : of(initialValue),
+        ),
+      ),
+      { initialValue },
+    );
   }
 
   /** Obtiene un documento por su ID */

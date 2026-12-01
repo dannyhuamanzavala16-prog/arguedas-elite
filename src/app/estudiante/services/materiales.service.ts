@@ -1,9 +1,10 @@
 import { Injectable, inject, computed, signal, OnDestroy } from '@angular/core';
 import { Firestore, collection, collectionData, query, orderBy } from '@angular/fire/firestore';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { Observable, Subscription } from 'rxjs';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { Observable, of, map, switchMap, distinctUntilChanged, catchError, Subscription } from 'rxjs';
 import { take } from 'rxjs/operators';
 import { Material } from '../../shared/models/material.model';
+import { AuthService } from '../../auth/services/auth.service';
 
 // ─── Interfaces ───────────────────────────────────────────────────────
 
@@ -40,12 +41,25 @@ const DEFAULT_COLOR = { bg: 'bg-surface-container/30', color: 'text-on-surface-v
 @Injectable({ providedIn: 'root' })
 export class MaterialesEstudianteService implements OnDestroy {
   private readonly firestore = inject(Firestore);
+  private readonly auth = inject(AuthService);
 
-  // ── Materiales desde Firestore (tiempo real) ─────────────────────
-  private readonly materialesRaw$ = collectionData(
-    query(collection(this.firestore, 'materiales'), orderBy('__name__')),
-    { idField: 'id' },
-  ) as Observable<Material[]>;
+  /** uid autenticado (null sin sesión): reinicia el listener de materiales. */
+  private readonly uid$ = toObservable(this.auth.authState).pipe(
+    map((state) => state.user?.uid ?? null),
+    distinctUntilChanged(),
+  );
+
+  // ── Materiales desde Firestore (tiempo real, atado a la sesión) ──
+  private readonly materialesRaw$ = this.uid$.pipe(
+    switchMap((uid) =>
+      uid
+        ? (collectionData(
+            query(collection(this.firestore, 'materiales'), orderBy('__name__')),
+            { idField: 'id' },
+          ) as Observable<Material[]>).pipe(catchError(() => of([] as Material[])))
+        : of([] as Material[]),
+    ),
+  );
 
   private readonly materialesRaw = toSignal(this.materialesRaw$, { initialValue: [] as Material[] });
 

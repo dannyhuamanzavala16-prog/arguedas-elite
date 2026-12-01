@@ -2,7 +2,7 @@ import { Injectable, inject, computed, signal, OnDestroy } from '@angular/core';
 import { Firestore, collection, collectionData, query, where, orderBy } from '@angular/fire/firestore';
 import { AuthService } from '../../auth/services/auth.service';
 import { toSignal, toObservable } from '@angular/core/rxjs-interop';
-import { Observable, map, switchMap, filter, distinctUntilChanged, shareReplay, combineLatest, Subscription } from 'rxjs';
+import { Observable, of, map, switchMap, filter, distinctUntilChanged, shareReplay, combineLatest, catchError, Subscription } from 'rxjs';
 import { take } from 'rxjs/operators';
 import { Estudiante } from '../../shared/models/estudiante.model';
 import { Material } from '../../shared/models/material.model';
@@ -30,6 +30,13 @@ export class DashboardEstudianteService implements OnDestroy {
   private readonly firestore = inject(Firestore);
   private readonly auth = inject(AuthService);
   private readonly authState = this.auth.authState;
+
+  /** uid autenticado (null sin sesión): reinicia los listeners de colección. */
+  private readonly uid$ = toObservable(this.authState).pipe(
+    map((state) => state.user?.uid ?? null),
+    distinctUntilChanged(),
+    shareReplay(1),
+  );
 
   // ── Loading state (primeras emisiones de colecciones) ──────────
   private readonly _loaded = signal(false);
@@ -81,9 +88,16 @@ export class DashboardEstudianteService implements OnDestroy {
   readonly codigoEstudiante = computed(() => this.estudiante()?.codigo ?? null);
 
   // ── 3. Materiales (tiempo real) ───────────────────────────────────
-  private readonly materiales$ = collectionData(
-    query(collection(this.firestore, 'materiales'), orderBy('__name__')),
-  ) as Observable<Material[]>;
+  private readonly materiales$ = this.uid$.pipe(
+    switchMap((uid) =>
+      uid
+        ? (collectionData(
+            query(collection(this.firestore, 'materiales'), orderBy('__name__')),
+          ) as Observable<Material[]>).pipe(catchError(() => of([] as Material[])))
+        : of([] as Material[]),
+    ),
+    shareReplay(1),
+  );
 
   readonly materiales = toSignal(this.materiales$, { initialValue: [] as Material[] });
 
@@ -91,9 +105,16 @@ export class DashboardEstudianteService implements OnDestroy {
   readonly totalMateriales = computed(() => this.materiales().length);
 
   // ── 4. Asistencias (tiempo real) ──────────────────────────────────
-  private readonly asistencias$ = collectionData(
-    query(collection(this.firestore, 'asistencias'), orderBy('__name__')),
-  ) as Observable<any[]>;
+  private readonly asistencias$ = this.uid$.pipe(
+    switchMap((uid) =>
+      uid
+        ? (collectionData(
+            query(collection(this.firestore, 'asistencias'), orderBy('__name__')),
+          ) as Observable<any[]>).pipe(catchError(() => of([] as any[])))
+        : of([] as any[]),
+    ),
+    shareReplay(1),
+  );
 
   readonly asistencias = toSignal(this.asistencias$, { initialValue: [] });
 

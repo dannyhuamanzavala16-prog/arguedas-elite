@@ -1,5 +1,4 @@
 import { Injectable } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { initializeApp, deleteApp, getApp } from 'firebase/app';
 import { getAuth, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
 import { collection, deleteDoc, doc, getDocs, query, setDoc, updateDoc, where } from '@angular/fire/firestore';
@@ -8,7 +7,7 @@ import { FirestoreCollectionService } from '../../shared/services/firestore.serv
 
 @Injectable({ providedIn: 'root' })
 export class DocentesService extends FirestoreCollectionService<Docente> {
-  readonly docentes = toSignal(this.getAll(), { initialValue: [] as Docente[] });
+  readonly docentes = this.collectionSignal([]);
 
   constructor() {
     super('docentes');

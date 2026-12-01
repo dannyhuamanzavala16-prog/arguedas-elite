@@ -2,7 +2,7 @@ import { Injectable, inject, computed, signal, OnDestroy } from '@angular/core';
 import { Firestore, collection, collectionData, query, where, orderBy } from '@angular/fire/firestore';
 import { AuthService } from '../../auth/services/auth.service';
 import { toSignal, toObservable } from '@angular/core/rxjs-interop';
-import { Observable, map, switchMap, filter, distinctUntilChanged, shareReplay, combineLatest, Subscription } from 'rxjs';
+import { Observable, of, map, switchMap, filter, distinctUntilChanged, shareReplay, combineLatest, catchError, Subscription } from 'rxjs';
 import { take } from 'rxjs/operators';
 import { Estudiante } from '../../shared/models/estudiante.model';
 
@@ -30,6 +30,13 @@ export class AsistenciaEstudianteService implements OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly authState = this.auth.authState;
 
+  /** uid autenticado (null sin sesión): reinicia el listener de asistencias. */
+  private readonly uid$ = toObservable(this.authState).pipe(
+    map((state) => state.user?.uid ?? null),
+    distinctUntilChanged(),
+    shareReplay(1),
+  );
+
   // ── 1. Email del usuario logueado ────────────────────────────────
   private readonly email$ = toObservable(this.authState).pipe(
     map(state => state.usuario?.email),
@@ -56,9 +63,16 @@ export class AsistenciaEstudianteService implements OnDestroy {
   readonly codigoEstudiante = computed(() => this.estudiante()?.codigo ?? null);
 
   // ── 3. Asistencias (tiempo real) ─────────────────────────────────
-  private readonly asistencias$ = collectionData(
-    query(collection(this.firestore, 'asistencias'), orderBy('__name__')),
-  ) as Observable<any[]>;
+  private readonly asistencias$ = this.uid$.pipe(
+    switchMap((uid) =>
+      uid
+        ? (collectionData(
+            query(collection(this.firestore, 'asistencias'), orderBy('__name__')),
+          ) as Observable<any[]>).pipe(catchError(() => of([] as any[])))
+        : of([] as any[]),
+    ),
+    shareReplay(1),
+  );
 
   readonly asistencias = toSignal(this.asistencias$, { initialValue: [] });
 
