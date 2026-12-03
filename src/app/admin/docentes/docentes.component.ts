@@ -294,6 +294,21 @@ const ROWS_PER_PAGE = 7;
                 <p class="font-label-sm text-label-sm text-error">El nombre es obligatorio.</p>
               }
             </div>
+            @if (!editandoCodigo) {
+              <div class="space-y-1">
+                <label class="font-label-sm text-label-sm text-on-surface-variant block">Ciclo</label>
+                <select
+                  [(ngModel)]="formCiclo"
+                  name="ciclo"
+                  (change)="actualizarPreview()"
+                  class="w-full bg-surface-container-low border border-outline-variant rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary focus:bg-white transition-all"
+                >
+                  @for (c of ciclos; track c) {
+                    <option [value]="c">{{ c }}</option>
+                  }
+                </select>
+              </div>
+            }
           </div>
 
           @if (formCodigoPreview && !editandoCodigo) {
@@ -451,6 +466,8 @@ export class DocentesComponent implements OnDestroy {
   appliedEstado = signal('');
 
   formNombre = '';
+  formCiclo = this.cicloActual();
+  readonly ciclos = this.generarCiclos();
   formEspecialidad = '';
   formCursos: CursoAsignado[] = [];
   formEstado: 'Activo' | 'Pendiente' = 'Activo';
@@ -546,12 +563,34 @@ export class DocentesComponent implements OnDestroy {
     exportToPdf('docentes.pdf', 'Listado de Docentes', ['Código', 'Nombre', 'Email', 'Especialidad', 'Cursos', 'Teléfono', 'Estado'], rows);
   }
 
+  private generarCiclos(): string[] {
+    const ciclos: string[] = [];
+    for (let year = 2026; year <= 2030; year++) {
+      for (let sem = 1; sem <= 2; sem++) {
+        ciclos.push(`${year}-${sem}`);
+      }
+    }
+    return ciclos;
+  }
+
+  private cicloActual(): string {
+    const now = new Date();
+    const sem = now.getMonth() >= 6 ? 2 : 1;
+    return `${now.getFullYear()}-${sem}`;
+  }
+
+  actualizarPreview(): void {
+    const year = parseInt(this.formCiclo.split('-')[0], 10);
+    const preview = this.service.previewNextCodigo(year);
+    this.formCodigoPreview = preview.codigo;
+    this.formUsernamePreview = preview.docId;
+  }
+
   openCreateModal(): void {
     this.editandoCodigo = null; this.formNombre = ''; this.formEspecialidad = ''; this.formCursos = []; this.formEstado = 'Activo';
     this.formTelefono = '';
-    const preview = this.service.previewNextCodigo();
-    this.formCodigoPreview = preview.codigo;
-    this.formUsernamePreview = preview.docId;
+    this.formCiclo = this.cicloActual();
+    this.actualizarPreview();
     this.formFoto.set(null);
     this.formFotoPreview.set(null);
     this.formFotoUrl = '';
@@ -571,7 +610,7 @@ export class DocentesComponent implements OnDestroy {
     this.showModal.set(true);
   }
 
-  closeModal(): void { this.showModal.set(false); this.editandoCodigo = null; this.formCodigoPreview = null; this.formUsernamePreview = null; this.formNombre = ''; this.formEspecialidad = ''; this.formCursos = []; this.formEstado = 'Activo'; this.formTelefono = ''; this.formFoto.set(null); this.formFotoPreview.set(null); this.formFotoUrl = ''; this.formSubmitted = false; }
+  closeModal(): void { this.showModal.set(false); this.editandoCodigo = null; this.formCodigoPreview = null; this.formUsernamePreview = null; this.formNombre = ''; this.formCiclo = this.cicloActual(); this.formEspecialidad = ''; this.formCursos = []; this.formEstado = 'Activo'; this.formTelefono = ''; this.formFoto.set(null); this.formFotoPreview.set(null); this.formFotoUrl = ''; this.formSubmitted = false; }
 
   formFotoError = signal('');
 
@@ -651,11 +690,13 @@ export class DocentesComponent implements OnDestroy {
         this.toast.show('Docente actualizado correctamente', 'success');
         this.closeModal();
       } else {
+        const year = parseInt(this.formCiclo.split('-')[0], 10);
         const codigo = await this.service.crear({
           nombre, especialidad, cursos, estado: this.formEstado,
           telefono,
           foto: fotoUrl,
-        });
+          ciclo: this.formCiclo,
+        }, year);
         const user = codigo.replace('#', '');
         this.toast.show(`✅ Docente registrado — Código: ${codigo} | Usuario y clave: ${user}`, 'success');
         this.closeModal();

@@ -16,4 +16,5 @@ export interface Docente {
   telefono?: string;
   especializacion?: string;
   fechaNacimiento?: string;
+  ciclo?: string;
 }

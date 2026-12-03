@@ -23,6 +23,7 @@ interface PerfilExtendido {
 interface DocenteInfo {
   especialidad?: string;
   cursos?: CursoAsignado[];
+  ciclo?: string;
 }
 
 @Component({
@@ -100,6 +101,10 @@ interface DocenteInfo {
               <div class="border-b border-surface-container py-base">
                 <p class="font-label-sm text-label-sm text-on-surface-variant uppercase mb-xs">Especialidad</p>
                 <p class="font-body-md text-body-md font-semibold">{{ docenteInfo()?.especialidad || '—' }}</p>
+              </div>
+              <div class="border-b border-surface-container py-base">
+                <p class="font-label-sm text-label-sm text-on-surface-variant uppercase mb-xs">Ciclo</p>
+                <p class="font-body-md text-body-md font-semibold">{{ docenteInfo()?.ciclo || '—' }}</p>
               </div>
               <div class="border-b border-surface-container py-base md:col-span-2">
                 <p class="font-label-sm text-label-sm text-on-surface-variant uppercase mb-xs">Cursos asignados</p>
@@ -276,6 +281,7 @@ export class PerfilComponent {
     return {
       especialidad: data['especialidad'] ?? '',
       cursos,
+      ciclo: data['ciclo'] ?? '',
     };
   });
 

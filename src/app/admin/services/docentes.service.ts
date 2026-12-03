@@ -1,7 +1,7 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { initializeApp, deleteApp, getApp } from 'firebase/app';
 import { getAuth, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
-import { collection, deleteDoc, doc, getDocs, query, setDoc, updateDoc, where } from '@angular/fire/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from '@angular/fire/firestore';
 import { CursoAsignado, Docente } from '../../shared/models/docente.model';
 import { FirestoreCollectionService } from '../../shared/services/firestore.service';
 import { CatalogosService } from '../../shared/services/catalogos.service';
@@ -50,9 +50,10 @@ export class DocentesService extends FirestoreCollectionService<Docente> {
     });
   }
 
-  private obtenerNumerosUsados(list: Docente[]): Set<number> {
+  private obtenerNumerosUsados(list: Docente[], prefix: string): Set<number> {
     return new Set(
       list
+        .filter((d) => d.codigo.startsWith(`#${prefix}`))
         .map((d) => {
           const match = d.codigo.match(/(\d+)$/);
           return match ? parseInt(match[1], 10) : NaN;
@@ -67,12 +68,14 @@ export class DocentesService extends FirestoreCollectionService<Docente> {
     return n;
   }
 
-  /** Calcula el próximo código disponible sin persistir nada */
-  previewNextCodigo(): { docId: string; codigo: string } {
-    const usados = this.obtenerNumerosUsados(this.docentes());
+    /** Calcula el próximo código disponible para un año sin persistir nada */
+  previewNextCodigo(year: number): { docId: string; codigo: string } {
+    const yy = String(year).slice(-2);
+    const prefix = `DOC${yy}`;
+    const usados = this.obtenerNumerosUsados(this.docentes(), prefix);
     const nextNum = this.siguienteNumeroLibre(usados);
     const padded = String(nextNum).padStart(3, '0');
-    const docId = `DOC${padded}`;
+    const docId = `${prefix}${padded}`;
     return { docId, codigo: `#${docId}` };
   }
 
@@ -104,8 +107,10 @@ export class DocentesService extends FirestoreCollectionService<Docente> {
    *
    * @returns El código generado (ej: #DOC001)
    */
-  async crear(data: Omit<Docente, 'codigo' | 'createdAt' | 'email'>): Promise<string> {
-    const usados = this.obtenerNumerosUsados(this.docentes());
+  async crear(data: Omit<Docente, 'codigo' | 'createdAt' | 'email'>, year: number): Promise<string> {
+    const yy = String(year).slice(-2);
+    const prefix = `DOC${yy}`;
+    const usados = this.obtenerNumerosUsados(this.docentes(), prefix);
     let nextNum = this.siguienteNumeroLibre(usados);
 
     const maxAttempts = 50;
@@ -113,12 +118,18 @@ export class DocentesService extends FirestoreCollectionService<Docente> {
       while (usados.has(nextNum)) nextNum++;
       const num = nextNum;
       const padded = String(num).padStart(3, '0');
-      const docId = `DOC${padded}`;
+      const docId = `${prefix}${padded}`;
       const codigo = `#${docId}`;
       const email = `${docId}@arguedas.edu.pe`;
       nextNum++;
 
       try {
+        const existing = await getDoc(doc(this.firestore, 'docentes', docId));
+        if (existing.exists()) {
+          usados.add(num);
+          continue;
+        }
+
         const uid = await this.crearUsuarioAuth(email, docId);
 
         await setDoc(doc(this.firestore, 'usuarios', uid), {
@@ -143,6 +154,7 @@ export class DocentesService extends FirestoreCollectionService<Docente> {
           telefono: data.telefono ?? '',
           especializacion: data.especializacion ?? '',
           fechaNacimiento: data.fechaNacimiento ?? '',
+          ciclo: data.ciclo ?? '',
           codigo,
           createdAt: new Date().toISOString(),
         });
@@ -150,6 +162,7 @@ export class DocentesService extends FirestoreCollectionService<Docente> {
         return codigo;
       } catch (err: any) {
         if (err?.code === 'auth/email-already-in-use') {
+          usados.add(num);
           continue;
         }
         throw err;
