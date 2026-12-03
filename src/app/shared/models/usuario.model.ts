@@ -6,4 +6,5 @@ export interface Usuario {
   nombre: string;
   email: string;
   foto?: string;
+  estado?: 'Activo' | 'Pendiente';
 }

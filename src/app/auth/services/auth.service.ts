@@ -45,6 +45,8 @@ export class AuthService {
   private readonly profileLoaded$ = new Subject<void>();
   /** UID cuyo perfil ya fue resuelto (exista o no el documento). */
   private _profileResolvedFor: string | null = null;
+  /** Indica que el último intento fue bloqueado por estado Pendiente. */
+  private _pendingBlocked = false;
 
   private readonly _isLoaded = signal(false);
   readonly isLoaded = this._isLoaded.asReadonly();
@@ -105,10 +107,17 @@ export class AuthService {
    *  No vuelve a leer el perfil: espera al listener global de auth
    *  para evitar una lectura duplicada de Firestore. */
   login(email: string, password: string): Observable<boolean> {
+    this._pendingBlocked = false;
     return from(signInWithEmailAndPassword(this.auth, email, password)).pipe(
       switchMap((cred) => this.profileFor(cred.user)),
       take(1),
-      map((usuario) => usuario !== null),
+      map((usuario) => {
+        if (usuario) return true;
+        if (this._pendingBlocked) {
+          throw { code: 'auth/user-pending' };
+        }
+        return false;
+      }),
     );
   }
 
@@ -146,7 +155,20 @@ export class AuthService {
           nombre: data.nombre ?? user.displayName ?? '',
           email: data.email ?? user.email ?? '',
           foto: data.foto ?? undefined,
+          estado: data.estado === 'Pendiente' ? 'Pendiente' : 'Activo',
         };
+        if (usuario.role === 'estudiante' && usuario.estado === 'Pendiente') {
+          this._pendingBlocked = true;
+          this.userSub?.unsubscribe();
+          this._currentUid = null;
+          this._profileResolvedFor = null;
+          this.state.set({ user: null, usuario: null, role: null });
+          this.markProfileResolved(user.uid);
+          this._isLoaded.set(true);
+          this.resolveInit(true);
+          void signOut(this.auth);
+          return null;
+        }
         this.state.set({ user, usuario, role: usuario.role });
         this.markProfileResolved(user.uid);
         this._isLoaded.set(true);

@@ -130,6 +130,7 @@ export class DocentesService extends FirestoreCollectionService<Docente> {
           telefono: data.telefono ?? '',
           especializacion: data.especializacion ?? '',
           fechaNacimiento: data.fechaNacimiento ?? '',
+          estado: data.estado,
         });
 
         await setDoc(doc(this.firestore, 'docentes', docId), {
@@ -169,6 +170,7 @@ export class DocentesService extends FirestoreCollectionService<Docente> {
     if (cambios.especializacion !== undefined) camposUsuario['especializacion'] = cambios.especializacion;
     if (cambios.fechaNacimiento !== undefined) camposUsuario['fechaNacimiento'] = cambios.fechaNacimiento;
     if (cambios.nombre !== undefined) camposUsuario['nombre'] = cambios.nombre;
+    if (cambios.estado !== undefined) camposUsuario['estado'] = cambios.estado;
 
     if (Object.keys(camposUsuario).length > 0) {
       const q = query(collection(this.firestore, 'usuarios'), where('username', '==', docId));

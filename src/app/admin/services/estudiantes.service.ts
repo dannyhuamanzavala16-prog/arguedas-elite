@@ -101,6 +101,7 @@ export class EstudiantesService extends FirestoreCollectionService<Estudiante> {
           foto: est.foto ?? '',
           telefono: est.telefono ?? '',
           telefonoApoderado: est.telefonoApoderado ?? '',
+          estado: est.estado,
         });
 
         const cursosEsperados = this.catalogos.getCursosPorCarrera(est.carrera);
@@ -148,6 +149,7 @@ export class EstudiantesService extends FirestoreCollectionService<Estudiante> {
     if (cambios.telefono !== undefined) camposUsuario['telefono'] = cambios.telefono;
     if (cambios.telefonoApoderado !== undefined) camposUsuario['telefonoApoderado'] = cambios.telefonoApoderado;
     if (cambios.nombre !== undefined) camposUsuario['nombre'] = cambios.nombre;
+    if (cambios.estado !== undefined) camposUsuario['estado'] = cambios.estado;
 
     if (Object.keys(camposUsuario).length > 0) {
       const q = query(collection(this.firestore, 'usuarios'), where('username', '==', docId));

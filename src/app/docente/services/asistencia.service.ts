@@ -76,6 +76,7 @@ export class AsistenciaService {
               const registrada = !!(data && data.estudiantes);
               const letraGrupo = grupo.replace(/^Grupo\s*/i, '').trim();
               const filtrados = allEsts.filter((e) => {
+                if (e.estado === 'Pendiente') return false;
                 const salon = (e.salon || '').trim();
                 const perteneceGrupo =
                   salon === grupo ||

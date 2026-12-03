@@ -111,6 +111,7 @@ export class LoginComponent implements AfterViewInit {
       'auth/invalid-email': 'Usuario inválido',
       'auth/too-many-requests': 'Demasiados intentos. Intentá de nuevo más tarde',
       'auth/user-disabled': 'Esta cuenta ha sido deshabilitada',
+      'auth/user-pending': 'Tu cuenta está pendiente de activación. Contactá al administrador.',
     };
     return (code && messages[code]) || 'Error de autenticación. Intentá de nuevo';
   }

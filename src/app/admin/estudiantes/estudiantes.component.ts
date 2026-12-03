@@ -212,6 +212,8 @@ export class EstudiantesComponent {
     this.formCarrera = est.carrera;
     this.formCursos = est.cursos?.length ? [...est.cursos] : getCursosPorCarrera(est.carrera);
     this.formEstado = est.estado;
+    this.formTelefono = est.telefono ?? '';
+    this.formTelefonoApoderado = est.telefonoApoderado ?? '';
     this.formFoto.set(null);
     this.formFotoPreview.set(null);
     this.formFotoUrl = est.foto ?? '';
