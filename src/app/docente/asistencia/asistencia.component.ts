@@ -26,7 +26,8 @@ function getCicloRango(ciclo: string): CicloRango | null {
   const sem = m[2] === '1' ? 1 : 2;
   const inicio = sem === 1 ? new Date(year, 0, 1) : new Date(year, 5, 1);
   const fin = sem === 1 ? new Date(year, 2, 0) : new Date(year, 7, 31); // fin de Feb / fin de Ago
-  const label = `${ciclo} (desde ${inicio.toLocaleDateString('es-PE')} hasta ${fin.toLocaleDateString('es-PE')})`;
+  const fmt = (d: Date) => d.toLocaleDateString('es-PE', { day: 'numeric', month: 'long', year: 'numeric' });
+  const label = `${ciclo} (desde ${fmt(inicio)} hasta ${fmt(fin)})`;
   return { ciclo, inicio, fin, label };
 }
 
