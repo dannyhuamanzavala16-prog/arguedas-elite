@@ -1,4 +1,4 @@
-﻿import { Component, computed, inject, signal, OnDestroy } from '@angular/core';
+import { Component, computed, inject, signal, OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { combineLatest, Subscription } from 'rxjs';
 import { take } from 'rxjs/operators';
@@ -12,7 +12,7 @@ import { CatalogosService } from '../../shared/services/catalogos.service';
 
 const ITEMS_PER_PAGE = 6;
 
-// Tipos aceptados y su lÃ­mite de tamaÃ±o (50 MB)
+// Tipos aceptados y su límite de tamaño (50 MB)
 const ACCEPTED_TYPES = [
   'application/pdf',
   'application/msword',
@@ -39,8 +39,8 @@ const MAX_SIZE_MB = 50;
     <div class="max-w-container-max mx-auto p-md md:p-lg">
       <div class="flex flex-col md:flex-row md:items-end justify-between gap-md mb-lg">
         <div>
-          <h2 class="font-headline-xl text-headline-md md:text-headline-xl text-primary-container mb-2">GestiÃ³n de Materiales</h2>
-          <p class="font-body-md text-body-md text-on-surface-variant">Sube, organiza y administra los materiales acadÃ©micos.</p>
+          <h2 class="font-headline-xl text-headline-md md:text-headline-xl text-primary-container mb-2">Gestión de Materiales</h2>
+          <p class="font-body-md text-body-md text-on-surface-variant">Sube, organiza y administra los materiales académicos.</p>
         </div>
         <button class="w-full md:w-auto bg-primary text-on-primary px-md py-sm rounded-lg font-label-md text-label-md flex items-center justify-center gap-2 shadow-lg shadow-primary/20 hover:scale-[1.02] transition-transform"
                 (click)="openUploadModal()">
@@ -342,7 +342,7 @@ export class MaterialesComponent implements OnDestroy {
     // Validate size
     const sizeMb = file.size / (1024 * 1024);
     if (sizeMb > MAX_SIZE_MB) {
-      this.fileError.set(`El archivo supera el lÃ­mite de ${MAX_SIZE_MB} MB.`);
+      this.fileError.set(`El archivo supera el límite de ${MAX_SIZE_MB} MB.`);
       this.selectedFile.set(null);
       return;
     }
@@ -379,7 +379,7 @@ export class MaterialesComponent implements OnDestroy {
       this.toast.show(`"${file.name}" subido correctamente`, 'success');
     } catch (err) {
       console.error('Error al subir material:', err);
-      this.toast.show('Error al subir el archivo. RevisÃ¡ el preset de Cloudinary.', 'error');
+      this.toast.show('Error al subir el archivo. Revisá el preset de Cloudinary.', 'error');
     } finally {
       this.uploading.set(false);
       this.uploadPercent.set(0);
@@ -390,7 +390,7 @@ export class MaterialesComponent implements OnDestroy {
     if (!mat.url || !mat.id) return;
     this.downloadingId.set(mat.id);
     try {
-      // Fetch directo sobre la URL pÃºblica (sin transformaciones que requieran autorizaciÃ³n)
+      // Fetch directo sobre la URL pública (sin transformaciones que requieran autorización)
       const res = await fetch(mat.url);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const blob = await res.blob();
@@ -403,7 +403,7 @@ export class MaterialesComponent implements OnDestroy {
       document.body.removeChild(a);
       URL.revokeObjectURL(objectUrl);
     } catch {
-      // Fallback: abrir en nueva pestaÃ±a si fetch falla por CORS u otro error
+      // Fallback: abrir en nueva pestaña si fetch falla por CORS u otro error
       window.open(mat.url, '_blank', 'noopener');
     } finally {
       this.downloadingId.set(null);
@@ -414,7 +414,7 @@ export class MaterialesComponent implements OnDestroy {
     if (!id) return;
     this.confirm.confirm({
       title: 'Eliminar archivo',
-      desc: 'Â¿EstÃ¡s seguro de eliminar este archivo? Esta acciÃ³n no se puede deshacer.',
+      desc: '¿Estás seguro de eliminar este archivo? Esta acción no se puede deshacer.',
       icon: 'delete', iconBg: 'bg-error-container', iconColor: 'text-error',
       confirmText: 'Eliminar', confirmClass: 'bg-error text-on-error hover:bg-error/90',
     }).subscribe(async (ok) => {
