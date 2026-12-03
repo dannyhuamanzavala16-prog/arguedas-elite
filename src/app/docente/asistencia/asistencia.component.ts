@@ -204,10 +204,10 @@ function getDocId(fecha: string, curso: string, grupo: string): string {
                                     No tienes clases programadas en esta semana.
                                   </p>
                                 } @else {
-                                  <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+                                  <div class="space-y-2">
                                     @for (c of s.clases; track c.fecha + c.horario.id) {
                                       <div
-                                        class="bg-surface-container-lowest rounded-xl shadow-md border p-md flex flex-col gap-sm transition-all"
+                                        class="bg-surface-container-lowest rounded-lg shadow-sm border px-md py-sm flex flex-col md:flex-row md:items-center md:justify-between gap-sm transition-all"
                                         [class.border-primary/30]="c.habilitada"
                                         [class.border-outline-variant/10]="!c.habilitada"
                                         [class.opacity-80]="!c.habilitada"
@@ -233,7 +233,7 @@ function getDocId(fecha: string, curso: string, grupo: string): string {
                                           }
                                         </div>
 
-                                        <div class="mt-sm flex flex-wrap gap-2">
+                                        <div class="flex flex-wrap gap-2 shrink-0">
                                           @if (c.registrada) {
                                             <button type="button" class="px-md py-sm bg-surface-container-low text-primary border border-primary/30 font-label-md text-label-md rounded-lg hover:bg-primary/5 transition-all flex items-center justify-center gap-xs" (click)="verSesion(c.horario.id!, c.fecha)">
                                               <span class="material-symbols-outlined text-[18px]">visibility</span> Ver
@@ -484,13 +484,15 @@ export class AsistenciaComponent {
   readonly cicloRango = computed(() => getCicloRango(this.docenteCiclo()));
 
   readonly semanaExpandida = signal('');
+  private semanaInit = false;
 
   private readonly _initSemana = effect(() => {
     const semanas = this.clasesSemanaBase();
-    if (!semanas.length || this.semanaExpandida()) return;
+    if (!semanas.length || this.semanaInit) return;
     const hoy = this.hoy;
     const actual = semanas.find((s) => hoy >= s.inicio && hoy <= s.fin);
     this.semanaExpandida.set(actual?.inicio ?? semanas[0]?.inicio ?? '');
+    this.semanaInit = true;
   });
 
   readonly horariosDocente = computed(() => {
@@ -626,13 +628,15 @@ export class AsistenciaComponent {
   });
 
   readonly mesExpandido = signal('');
+  private mesInit = false;
 
   private readonly _initMes = effect(() => {
     const meses = this.meses();
-    if (!meses?.length || this.mesExpandido()) return;
+    if (!meses?.length || this.mesInit) return;
     const hoyMes = this.hoy.slice(0, 7);
     const actual = meses.find((m) => m.key === hoyMes);
     this.mesExpandido.set(actual?.key ?? meses[0]?.key ?? '');
+    this.mesInit = true;
   });
 
   readonly diaSemanaFecha = computed(() => {
