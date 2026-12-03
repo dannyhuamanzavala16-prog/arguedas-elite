@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal, OnDestroy } from '@angular/core';
+﻿import { Component, computed, inject, signal, OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { combineLatest, Subscription } from 'rxjs';
 import { take } from 'rxjs/operators';
@@ -12,7 +12,7 @@ import { CatalogosService } from '../../shared/services/catalogos.service';
 
 const ITEMS_PER_PAGE = 6;
 
-// Tipos aceptados y su límite de tamaño (50 MB)
+// Tipos aceptados y su lÃ­mite de tamaÃ±o (50 MB)
 const ACCEPTED_TYPES = [
   'application/pdf',
   'application/msword',
@@ -24,8 +24,11 @@ const ACCEPTED_TYPES = [
   'video/mp4',
   'image/png',
   'image/jpeg',
+  'image/jpg',
   'image/gif',
+  'image/webp',
 ];
+const ACCEPTED_EXTENSIONS = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'zip', 'mp4', 'png', 'jpg', 'jpeg', 'gif', 'webp'];
 const MAX_SIZE_MB = 50;
 
 @Component({
@@ -36,8 +39,8 @@ const MAX_SIZE_MB = 50;
     <div class="max-w-container-max mx-auto p-md md:p-lg">
       <div class="flex flex-col md:flex-row md:items-end justify-between gap-md mb-lg">
         <div>
-          <h2 class="font-headline-xl text-headline-md md:text-headline-xl text-primary-container mb-2">Gestión de Materiales</h2>
-          <p class="font-body-md text-body-md text-on-surface-variant">Sube, organiza y administra los materiales académicos.</p>
+          <h2 class="font-headline-xl text-headline-md md:text-headline-xl text-primary-container mb-2">GestiÃ³n de Materiales</h2>
+          <p class="font-body-md text-body-md text-on-surface-variant">Sube, organiza y administra los materiales acadÃ©micos.</p>
         </div>
         <button class="w-full md:w-auto bg-primary text-on-primary px-md py-sm rounded-lg font-label-md text-label-md flex items-center justify-center gap-2 shadow-lg shadow-primary/20 hover:scale-[1.02] transition-transform"
                 (click)="openUploadModal()">
@@ -140,14 +143,32 @@ const MAX_SIZE_MB = 50;
         </div>
         <form class="p-md space-y-md" (ngSubmit)="onSubmit()">
 
+          <!-- Curso -->
+          <div class="space-y-1">
+            <label class="font-label-sm text-label-sm text-on-surface-variant block">Curso <span class="text-error">*</span></label>
+            <select [(ngModel)]="formCurso" name="curso" required
+                    class="w-full bg-surface-container-low border border-outline-variant rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary transition-all">
+              <option value="">Seleccionar...</option>
+              @for (c of allCursosOptions; track c) { <option [value]="c">{{ c }}</option> }
+            </select>
+            @if (!formCurso) {
+              <p class="font-label-sm text-label-sm text-on-surface-variant flex items-center gap-1">
+                <span class="material-symbols-outlined" style="font-size:16px">info</span>
+                Primero seleccioná el curso para subir el archivo.
+              </p>
+            }
+          </div>
+
           <!-- Drop zone -->
           <div class="space-y-1">
             <label class="font-label-sm text-label-sm text-on-surface-variant block">Archivo</label>
             <label for="fileInput"
-                   class="flex flex-col items-center justify-center gap-3 border-2 border-dashed rounded-xl p-lg cursor-pointer transition-colors"
-                   [class]="selectedFile()
-                     ? 'border-primary/50 bg-primary/5'
-                     : 'border-outline-variant hover:border-primary/40 hover:bg-surface-container'">
+                   class="flex flex-col items-center justify-center gap-3 border-2 border-dashed rounded-xl p-lg transition-colors"
+                   [class]="!formCurso
+                     ? 'border-outline-variant bg-surface-container-low opacity-60 cursor-not-allowed'
+                     : selectedFile()
+                       ? 'border-primary/50 bg-primary/5 cursor-pointer'
+                       : 'border-outline-variant hover:border-primary/40 hover:bg-surface-container cursor-pointer'">
               @if (selectedFile(); as f) {
                 <span class="material-symbols-outlined text-primary" style="font-size: 40px; font-variation-settings: 'FILL' 1;">task</span>
                 <div class="text-center">
@@ -166,6 +187,7 @@ const MAX_SIZE_MB = 50;
               }
               <input id="fileInput" type="file" class="hidden"
                      [accept]="acceptedMimeTypes"
+                     [disabled]="!formCurso"
                      (change)="onFileChange($event)" />
             </label>
             @if (fileError()) {
@@ -174,16 +196,6 @@ const MAX_SIZE_MB = 50;
                 {{ fileError() }}
               </p>
             }
-          </div>
-
-          <!-- Curso -->
-          <div class="space-y-1">
-            <label class="font-label-sm text-label-sm text-on-surface-variant block">Curso</label>
-            <select [(ngModel)]="formCurso" name="curso" required
-                    class="w-full bg-surface-container-low border border-outline-variant rounded-lg py-2.5 px-3 font-body-md text-body-md focus:border-primary transition-all">
-              <option value="">Seleccionar...</option>
-              @for (c of allCursosOptions; track c) { <option [value]="c">{{ c }}</option> }
-            </select>
           </div>
 
           <!-- Progress bar -->
@@ -318,7 +330,10 @@ export class MaterialesComponent implements OnDestroy {
     if (!file) return;
 
     // Validate type
-    if (!ACCEPTED_TYPES.includes(file.type)) {
+    // Validate type
+    const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+    const tipoOk = ACCEPTED_TYPES.includes(file.type) || ACCEPTED_EXTENSIONS.includes(ext);
+    if (!tipoOk) {
       this.fileError.set('Tipo de archivo no permitido. Usá PDF, DOCX, PPTX, ZIP, MP4 o imagen.');
       this.selectedFile.set(null);
       return;
@@ -327,7 +342,7 @@ export class MaterialesComponent implements OnDestroy {
     // Validate size
     const sizeMb = file.size / (1024 * 1024);
     if (sizeMb > MAX_SIZE_MB) {
-      this.fileError.set(`El archivo supera el límite de ${MAX_SIZE_MB} MB.`);
+      this.fileError.set(`El archivo supera el lÃ­mite de ${MAX_SIZE_MB} MB.`);
       this.selectedFile.set(null);
       return;
     }
@@ -364,7 +379,7 @@ export class MaterialesComponent implements OnDestroy {
       this.toast.show(`"${file.name}" subido correctamente`, 'success');
     } catch (err) {
       console.error('Error al subir material:', err);
-      this.toast.show('Error al subir el archivo. Revisá el preset de Cloudinary.', 'error');
+      this.toast.show('Error al subir el archivo. RevisÃ¡ el preset de Cloudinary.', 'error');
     } finally {
       this.uploading.set(false);
       this.uploadPercent.set(0);
@@ -375,7 +390,7 @@ export class MaterialesComponent implements OnDestroy {
     if (!mat.url || !mat.id) return;
     this.downloadingId.set(mat.id);
     try {
-      // Fetch directo sobre la URL pública (sin transformaciones que requieran autorización)
+      // Fetch directo sobre la URL pÃºblica (sin transformaciones que requieran autorizaciÃ³n)
       const res = await fetch(mat.url);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const blob = await res.blob();
@@ -388,7 +403,7 @@ export class MaterialesComponent implements OnDestroy {
       document.body.removeChild(a);
       URL.revokeObjectURL(objectUrl);
     } catch {
-      // Fallback: abrir en nueva pestaña si fetch falla por CORS u otro error
+      // Fallback: abrir en nueva pestaÃ±a si fetch falla por CORS u otro error
       window.open(mat.url, '_blank', 'noopener');
     } finally {
       this.downloadingId.set(null);
@@ -399,7 +414,7 @@ export class MaterialesComponent implements OnDestroy {
     if (!id) return;
     this.confirm.confirm({
       title: 'Eliminar archivo',
-      desc: '¿Estás seguro de eliminar este archivo? Esta acción no se puede deshacer.',
+      desc: 'Â¿EstÃ¡s seguro de eliminar este archivo? Esta acciÃ³n no se puede deshacer.',
       icon: 'delete', iconBg: 'bg-error-container', iconColor: 'text-error',
       confirmText: 'Eliminar', confirmClass: 'bg-error text-on-error hover:bg-error/90',
     }).subscribe(async (ok) => {
