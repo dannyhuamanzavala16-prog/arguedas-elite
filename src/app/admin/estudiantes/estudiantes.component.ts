@@ -9,6 +9,7 @@ import { ConfirmService } from '../../shared/components/confirm/confirm.service'
 import { ToastService } from '../../shared/components/toast/toast.service';
 import { FotoService } from '../../shared/services/foto.service';
 import { CatalogosService, getCursosPorCarrera } from '../../shared/services/catalogos.service';
+import { exportToPdf } from '../../shared/utils/pdf-export';
 
 const AVATAR_COLORS = [
   'bg-primary-fixed',
@@ -81,12 +82,8 @@ export class EstudiantesComponent {
 
   private generarCiclos(): string[] {
     const ciclos: string[] = [];
-    const now = new Date();
-    const yearActual = now.getFullYear();
-    const semestreActual = now.getMonth() >= 6 ? 2 : 1;
-    for (let year = 2023; year <= yearActual; year++) {
-      const maxSem = year === yearActual ? semestreActual : 2;
-      for (let sem = 1; sem <= maxSem; sem++) {
+    for (let year = 2026; year <= 2030; year++) {
+      for (let sem = 1; sem <= 2; sem++) {
         ciclos.push(`${year}-${sem}`);
       }
     }
@@ -158,6 +155,22 @@ export class EstudiantesComponent {
     this.currentPage.set(1);
   }
 
+  exportarPdf(): void {
+    const rows = this.filtered().map((e) => [
+      e.codigo ?? '',
+      e.nombre ?? '',
+      e.email ?? '',
+      e.salon ?? '',
+      e.aula ?? '',
+      e.carrera ?? '',
+      (e.cursos ?? []).join(' | '),
+      e.estado ?? '',
+      e.telefono ?? '',
+      e.telefonoApoderado ?? '',
+    ]);
+    exportToPdf('estudiantes.pdf', 'Listado de Estudiantes', ['Código', 'Nombre', 'Email', 'Salón', 'Aula', 'Carrera', 'Cursos', 'Estado', 'Teléfono', 'Tel. apoderado'], rows);
+  }
+
   // --- Modal ---
   openCreateModal(): void {
     this.editandoCodigo = null;
@@ -181,7 +194,8 @@ export class EstudiantesComponent {
 
   /** Refresca la vista previa del código según el ciclo seleccionado */
   actualizarPreview(): void {
-    const preview = this.service.previewNextCodigo(this.cicloTipo(this.formCiclo));
+    const year = parseInt(this.formCiclo.split('-')[0], 10);
+    const preview = this.service.previewNextCodigo(this.cicloTipo(this.formCiclo), year);
     this.formCodigoPreview = preview.codigo;
     this.formUsernamePreview = preview.docId;
   }
@@ -343,6 +357,7 @@ export class EstudiantesComponent {
         this.toast.show('Estudiante actualizado correctamente', 'success');
         this.closeModal();
       } else {
+        const year = parseInt(this.formCiclo.split('-')[0], 10);
         const codigo = await this.service.crear({
           nombre,
           telefono: telEst,
@@ -353,7 +368,7 @@ export class EstudiantesComponent {
           cursos: [...this.formCursos],
           estado: this.formEstado,
           foto: fotoUrl,
-        }, this.cicloTipo(this.formCiclo));
+        }, this.cicloTipo(this.formCiclo), year);
         const user = codigo.replace('#', '');
         this.toast.show(
           `✅ Estudiante registrado — Código: ${codigo} | Usuario y clave: ${user}`,

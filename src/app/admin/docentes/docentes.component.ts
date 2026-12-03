@@ -10,6 +10,7 @@ import { ConfirmService } from '../../shared/components/confirm/confirm.service'
 import { ToastService } from '../../shared/components/toast/toast.service';
 import { FotoService } from '../../shared/services/foto.service';
 import { CatalogosService } from '../../shared/services/catalogos.service';
+import { exportToPdf } from '../../shared/utils/pdf-export';
 
 const AVATAR_COLORS = ['bg-primary-fixed', 'bg-tertiary-fixed', 'bg-outline-variant', 'bg-primary-fixed-dim', 'bg-secondary-container/20'];
 const ROWS_PER_PAGE = 7;
@@ -26,10 +27,16 @@ const ROWS_PER_PAGE = 7;
           <h2 class="font-headline-xl text-headline-md md:text-headline-xl text-primary-container mb-2">Panel de Docentes</h2>
           <p class="font-body-md text-body-md text-on-surface-variant">Administra la base de datos de docentes y sus asignaciones.</p>
         </div>
-        <button class="w-full md:w-auto bg-primary text-on-primary px-md py-sm rounded-lg font-label-md text-label-md flex items-center justify-center gap-2 shadow-lg shadow-primary/20 hover:scale-[1.02] transition-transform"
-                (click)="openCreateModal()">
-          <span class="material-symbols-outlined">person_add</span> Registrar Docente
-        </button>
+        <div class="flex flex-col sm:flex-row gap-sm w-full md:w-auto">
+          <button class="w-full md:w-auto border border-outline/20 text-on-surface px-md py-sm rounded-lg font-label-md text-label-md flex items-center justify-center gap-2 hover:bg-surface-container transition-colors"
+                  (click)="exportarPdf()">
+            <span class="material-symbols-outlined">picture_as_pdf</span> Exportar PDF
+          </button>
+          <button class="w-full md:w-auto bg-primary text-on-primary px-md py-sm rounded-lg font-label-md text-label-md flex items-center justify-center gap-2 shadow-lg shadow-primary/20 hover:scale-[1.02] transition-transform"
+                  (click)="openCreateModal()">
+            <span class="material-symbols-outlined">person_add</span> Registrar Docente
+          </button>
+        </div>
       </div>
 
       <!-- Table Card -->
@@ -524,6 +531,19 @@ export class DocentesComponent implements OnDestroy {
     this.appliedEspecialidad.set('');
     this.appliedEstado.set('');
     this.currentPage.set(1);
+  }
+
+  exportarPdf(): void {
+    const rows = this.filtered().map((d) => [
+      d.codigo ?? '',
+      d.nombre ?? '',
+      d.email ?? '',
+      d.especialidad ?? '',
+      (d.cursos ?? []).map((c: any) => c?.curso ?? c).join(' | '),
+      d.telefono ?? '',
+      d.estado ?? '',
+    ]);
+    exportToPdf('docentes.pdf', 'Listado de Docentes', ['Código', 'Nombre', 'Email', 'Especialidad', 'Cursos', 'Teléfono', 'Estado'], rows);
   }
 
   openCreateModal(): void {

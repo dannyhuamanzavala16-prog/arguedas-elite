@@ -13,6 +13,7 @@ export interface AsistenciaMes {
   presente: number;
   total: number;
   porcentaje: number;
+  ciclo: string;
 }
 
 export interface ActividadReciente {
@@ -119,26 +120,40 @@ export class DashboardEstudianteService implements OnDestroy {
   readonly asistencias = toSignal(this.asistencias$, { initialValue: [] });
 
   // ── 5. Asistencia del MES ACTUAL ──────────────────────────────────
+  private getCicloActual(): { ciclo: string; meses: string[] } {
+    const now = new Date();
+    let year = now.getFullYear();
+    const month = now.getMonth() + 1; // 1-12
+    let sem: 1 | 2 = month <= 5 ? 1 : 2; // Ene-Mar (y Abr-May) => 1, Jun-Ago (y Sep-Dic) => 2
+
+    if (year < 2026) { year = 2026; sem = 1; }
+    if (year > 2030 || (year === 2030 && sem > 2)) { year = 2030; sem = 2; }
+
+    const ciclo = `${year}-${sem}`;
+    const meses = sem === 1
+      ? [`${year}-01`, `${year}-02`, `${year}-03`]
+      : [`${year}-06`, `${year}-07`, `${year}-08`];
+    return { ciclo, meses };
+  }
+
   readonly asistenciaEsteMes = computed<AsistenciaMes>(() => {
     const asistencias = this.asistencias();
     const codigo = this.codigoEstudiante();
+    const { ciclo, meses } = this.getCicloActual();
     if (!codigo || asistencias.length === 0) {
-      return { presente: 0, total: 0, porcentaje: 0 };
+      return { presente: 0, total: 0, porcentaje: 0, ciclo };
     }
 
-    const now = new Date();
-    const yearMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-
-    const sesionesEsteMes = asistencias.filter(
-      (a: any) => a.fecha && String(a.fecha).startsWith(yearMonth),
+    const sesionesCiclo = asistencias.filter(
+      (a: any) => a.fecha && meses.some((m) => String(a.fecha).startsWith(m)),
     );
 
-    if (sesionesEsteMes.length === 0) return { presente: 0, total: 0, porcentaje: 0 };
+    if (sesionesCiclo.length === 0) return { presente: 0, total: 0, porcentaje: 0, ciclo };
 
     let presente = 0;
     let total = 0;
 
-    for (const sesion of sesionesEsteMes) {
+    for (const sesion of sesionesCiclo) {
       const miRegistro = sesion.estudiantes?.find((e: any) => e.id === codigo);
       if (miRegistro) {
         total++;
@@ -150,6 +165,7 @@ export class DashboardEstudianteService implements OnDestroy {
       presente,
       total,
       porcentaje: total > 0 ? Math.round((presente / total) * 100) : 0,
+      ciclo,
     };
   });
 

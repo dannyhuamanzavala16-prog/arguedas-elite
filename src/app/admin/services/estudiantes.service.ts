@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { initializeApp, deleteApp, getApp } from 'firebase/app';
 import { getAuth, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
-import { collection, deleteDoc, doc, getDocs, query, setDoc, updateDoc, where } from '@angular/fire/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from '@angular/fire/firestore';
 import { Estudiante } from '../../shared/models/estudiante.model';
 import { FirestoreCollectionService } from '../../shared/services/firestore.service';
 import { CatalogosService } from '../../shared/services/catalogos.service';
@@ -35,11 +35,13 @@ export class EstudiantesService extends FirestoreCollectionService<Estudiante> {
   }
 
   /**
-   * Calcula el próximo código disponible para un ciclo sin persistir nada.
+   * Calcula el próximo código disponible para un ciclo+año sin persistir nada.
    * @param ciclo 'I' o 'II'
+   * @param year Año del ciclo (ej: 2026). Se usa YY en el código.
    */
-  previewNextCodigo(ciclo: 'I' | 'II'): { docId: string; codigo: string } {
-    const prefix = ciclo === 'I' ? 'AEI' : 'AEII';
+  previewNextCodigo(ciclo: 'I' | 'II', year: number): { docId: string; codigo: string } {
+    const yy = String(year).slice(-2);
+    const prefix = ciclo === 'I' ? `AEI${yy}` : `AEII${yy}`;
     const usados = this.obtenerNumerosUsados(this.estudiantes(), prefix);
     const nextNum = this.siguienteNumeroLibre(usados);
     const padded = String(nextNum).padStart(ciclo === 'I' ? 4 : 3, '0');
@@ -66,18 +68,20 @@ export class EstudiantesService extends FirestoreCollectionService<Estudiante> {
 
   /**
    * Registra un estudiante:
-   * 1. Genera código correlativo (ej: #AEI0001 o #AEII001)
+   * 1. Genera código correlativo por año+ciclo (ej: #AEI260001 o #AEII26001)
    * 2. Crea cuenta en Firebase Auth con app secundaria (no afecta sesión admin)
    * 3. Crea documento en usuarios/{uid} con rol 'estudiante'
    * 4. Crea documento en estudiantes/{docId}
    *
    * El código (sin #) se usa como username y contraseña inicial.
    *
-   * @param ciclo 'I' o 'II' — determina el formato del código
-   * @returns El código generado (ej: #AEI0001)
+   * @param ciclo 'I' o 'II' - determina el formato del código
+   * @param year Año del ciclo (ej: 2026). Se usa YY en el código.
+   * @returns El código generado (ej: #AEI260001)
    */
-  async crear(est: Omit<Estudiante, 'codigo' | 'createdAt' | 'email'>, ciclo: 'I' | 'II'): Promise<string> {
-    const prefix = ciclo === 'I' ? 'AEI' : 'AEII';
+  async crear(est: Omit<Estudiante, 'codigo' | 'createdAt' | 'email'>, ciclo: 'I' | 'II', year: number): Promise<string> {
+    const yy = String(year).slice(-2);
+    const prefix = ciclo === 'I' ? `AEI${yy}` : `AEII${yy}`;
     const usados = this.obtenerNumerosUsados(this.estudiantes(), prefix);
     let nextNum = this.siguienteNumeroLibre(usados);
 
@@ -91,6 +95,12 @@ export class EstudiantesService extends FirestoreCollectionService<Estudiante> {
       const email = `${docId}@arguedas.edu.pe`;
       nextNum++;
       try {
+        const existing = await getDoc(doc(this.firestore, 'estudiantes', docId));
+        if (existing.exists()) {
+          usados.add(num);
+          continue;
+        }
+
         const uid = await this.crearUsuarioAuth(email, docId);
 
         await setDoc(doc(this.firestore, 'usuarios', uid), {
@@ -125,6 +135,7 @@ export class EstudiantesService extends FirestoreCollectionService<Estudiante> {
         return codigo;
       } catch (err: any) {
         if (err?.code === 'auth/email-already-in-use') {
+          usados.add(num);
           continue; // probar siguiente número
         }
         throw err;

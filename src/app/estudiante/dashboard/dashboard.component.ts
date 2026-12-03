@@ -56,7 +56,7 @@ import { DashboardEstudianteService } from '../services/dashboard.service';
                 <span class="material-symbols-outlined text-primary">check_circle</span>
               </div>
             </div>
-            <h4 class="font-label-md text-label-md text-secondary uppercase mb-xs">Tu asistencia este mes</h4>
+            <h4 class="font-label-md text-label-md text-secondary uppercase mb-xs">Tu asistencia del ciclo {{ data().asistencia.ciclo }}</h4>
             @if (data().asistencia.total > 0) {
               <div class="space-y-sm">
                 <div class="grid grid-cols-3 gap-sm">
@@ -84,7 +84,7 @@ import { DashboardEstudianteService } from '../services/dashboard.service';
                 }
               </div>
             } @else {
-              <p class="font-body-md text-body-md text-on-surface-variant">Aún no hay registro este mes.</p>
+              <p class="font-body-md text-body-md text-on-surface-variant">Aún no hay registro en este ciclo.</p>
             }
             <a routerLink="/estudiante/asistencia" class="inline-block mt-sm text-primary font-label-md text-label-md hover:underline">
               Ver mis asistencias →
