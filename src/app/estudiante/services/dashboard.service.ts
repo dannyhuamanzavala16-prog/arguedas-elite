@@ -124,14 +124,14 @@ export class DashboardEstudianteService implements OnDestroy {
     const now = new Date();
     let year = now.getFullYear();
     const month = now.getMonth() + 1; // 1-12
-    let sem: 1 | 2 = month <= 5 ? 1 : 2; // Ene-Mar (y Abr-May) => 1, Jun-Ago (y Sep-Dic) => 2
+    let sem: 1 | 2 = month <= 5 ? 1 : 2; // Ene-Feb (y Mar-May) => 1, Jun-Ago (y Sep-Dic) => 2
 
     if (year < 2026) { year = 2026; sem = 1; }
     if (year > 2030 || (year === 2030 && sem > 2)) { year = 2030; sem = 2; }
 
     const ciclo = `${year}-${sem}`;
     const meses = sem === 1
-      ? [`${year}-01`, `${year}-02`, `${year}-03`]
+      ? [`${year}-01`, `${year}-02`]
       : [`${year}-06`, `${year}-07`, `${year}-08`];
     return { ciclo, meses };
   }
